@@ -13,7 +13,7 @@ Each adapter translates the same portable settings (`model`, `tools`, `allow_bas
 | skills | `~/.agents/skills` + the repo's `.opencode`/`.claude`/`.agents` | `~/.agents/skills` + repo `.agents/skills` | `~/.agents/skills` + repo `.agents`/`.pi` | `skills.load.extraDirs: [~/.agents/skills]` | `~/.agents/skills` and repo `.agents/skills` |
 | MCP tool names | `harness_<tool>` | `harness.<tool>` (namespace) | `mcp__harness__<tool>` | `harness__<tool>` | unavailable |
 | resume (loop, conversation) | `-s <id>`; `session export` / `session import` | `exec resume <id>`; `CODEX_HOME/sessions` | `--session <id>`; the session dir | `--session-id <id>` (chosen by the action); `~/.openclaw/state` + `agents` | `--resume <id>` with a transcript from `HARN_HOME/sessions` |
-| cost | per step | not reported (`budget_usd` refused) | per message | per turn | tokens only (`budget_usd` refused) |
+| cost | per step | not reported (`budget_usd` refused) | per message | per turn | tokens only in this adapter (`budget_usd` refused; harn 1.1+ estimates cost on its own) |
 
 Skills committed to the repository in **any** of `.agents/`, `.claude/`, `.opencode/`, `.codex/`, `.pi/`, `.openclaw/skills` are copied to the isolated home, so every harness sees them, whatever harness they were written for.
 
@@ -37,9 +37,9 @@ Skills committed to the repository in **any** of `.agents/`, `.claude/`, `.openc
   - provider keys are referenced as `{ source: "env", provider: "env", id: "<VAR>" }` with a `secrets.providers.env` entry, so the key itself is never written to the config (which goes to the report artifact);
   - it prints one JSON document when the turn ends and exits 1 on failure, with the reason on stderr; `budget_usd` is checked after each turn.
 
-- **harn** ignores MCP servers and puts its final answer in the normal report or reply. Use `loop_until` for loops. Bash allow rules preapprove matching commands. Other commands remain allowed, and a blanket deny wins over specific allows. The adapter omits Bash when an allowlist is requested. [Upstream permissions](https://github.com/maxgfr/harn/blob/v1.0.0/README.md#permissions)
+- **harn** ignores MCP servers and puts its final answer in the normal report or reply. Use `loop_until` for loops. Bash allow rules preapprove matching commands. Other commands remain allowed, and a blanket deny wins over specific allows. The adapter omits Bash when an allowlist is requested. It always passes `--tools`, which selects harn's four-tool mode, including from harn 2.0, where the CLI defaults to a bash-only freehand mode. To run freehand, set `allow_bash: all` and add `--freehand` to `harness_args`. [Upstream permissions](https://github.com/maxgfr/harn#permissions) · [Modes](https://github.com/maxgfr/harn#modes)
 
-The harn v1.0.0 Linux binaries require glibc 2.39 or newer. Ubuntu 24.04 runners meet this requirement.
+The harn v1.0.0 Linux binaries require glibc 2.39 or newer (Ubuntu 24.04 runners). From v1.0.1, harn builds against glibc 2.35 (Ubuntu 22.04).
 
 ## Providers
 
