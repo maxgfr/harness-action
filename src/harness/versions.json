@@ -1,6 +1,32 @@
 {
-  "opencode": { "package": "@opencode/cli", "bin": "opencode", "version": "2.2.5" },
-  "codex": { "package": "@openai/codex", "bin": "codex", "version": "0.166.0" },
-  "pi": { "package": "@earendil-works/pi-coding-agent", "bin": "pi", "version": "1.5.0" },
-  "openclaw": { "package": "openclaw", "bin": "openclaw", "version": "2026.10.10" }
+  "opencode": {
+    "package": "@opencode/cli",
+    "bin": "opencode",
+    "version": "2.2.5"
+  },
+  "codex": {
+    "package": "@openai/codex",
+    "bin": "codex",
+    "version": "0.166.0"
+  },
+  "pi": {
+    "package": "@earendil-works/pi-coding-agent",
+    "bin": "pi",
+    "version": "1.5.0"
+  },
+  "openclaw": {
+    "package": "openclaw",
+    "bin": "openclaw",
+    "version": "2026.10.10"
+  },
+  "harn": {
+    "bin": "harn",
+    "version": "1.0.0",
+    "sha256": {
+      "harn-linux-x64": "2a4e2363d32da1f0533691f194db7db2cde5bc79f0033626d44a78607a67604b",
+      "harn-linux-arm64": "a94926355137e10ba620f4532ff3125662b7a20d399996e187c9d20d39aa2ad6",
+      "harn-macos-x64": "d2492730e5511f0c0df5acc694f92720fd7202dc4630c674c8ef4927fd232a11",
+      "harn-macos-arm64": "6b12a0de4178b64d96defae56f69869e2b7611f0668d39e1f8dc781c6eef5482"
+    }
+  }
 }

@@ -1,0 +1,2 @@
+{"type":"error","data":"provider request failed (HTTP 401): [redacted] failure 401"}
+{"data":{"is_error":true,"session":"166e947a","text":"","usage":{"cache_read":0,"cache_write":0,"input":0,"output":0}},"type":"result"}

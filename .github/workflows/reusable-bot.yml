@@ -27,11 +27,11 @@ on:
   workflow_call:
     inputs:
       harness:
-        description: '`opencode`, `codex`, `pi` or `openclaw`.'
+        description: '`opencode`, `codex`, `pi`, `openclaw` or `harn`.'
         type: string
         default: 'opencode'
       harness_version:
-        description: 'Harness npm version. Empty = the version pinned by the action.'
+        description: 'Harness version (harn release or npm version). Empty = the version pinned by the action.'
         type: string
         default: ''
       model:

@@ -2,7 +2,7 @@
 // Keyless end-to-end test: the real harness binaries, a scripted mock LLM and a mock GitHub API,
 // driven through the exact steps of action.yml (resolve → prepare → run → publish).
 //
-//   node test/e2e/run.mjs [--harness opencode,codex,pi,openclaw] [--scenario issue-tag,pr-automation,conversation-loop,sandbox]
+//   node test/e2e/run.mjs [--harness opencode,codex,pi,openclaw,harn] [--scenario issue-tag,pr-automation,conversation-loop,sandbox]
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -14,7 +14,7 @@ import { createGitHubMock } from '../mock-github/server.mjs';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const CLI = path.join(ROOT, 'src', 'cli.mjs');
 const arg = (n, d) => { const i = process.argv.indexOf(`--${n}`); return i > 0 ? process.argv[i + 1] : d; };
-const HARNESSES = arg('harness', 'opencode,codex,pi,openclaw').split(',');
+const HARNESSES = arg('harness', 'opencode,codex,pi,openclaw,harn').split(',');
 const SCENARIOS = arg('scenario', 'issue-tag,pr-automation,conversation-loop,sandbox').split(',');
 const TOOLS_DIR = process.env.HARNESS_TOOLS_DIR || path.join(ROOT, '.harness', 'tools');
 
@@ -69,7 +69,9 @@ async function scenario(harness, name) {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), `ha-e2e-${harness}-`));
   const workspace = path.join(tmp, 'workspace');
   const { sha, cred } = makeRepo(workspace);
-  const llm = createMockServer({ steps: SCRIPTS[name], log: path.join(tmp, 'llm.jsonl') });
+  const hasMcp = harness !== 'harn';
+  const steps = hasMcp ? SCRIPTS[name] : [{ tool: 'read', args: { path: 'README.md' } }, ...SCRIPTS[name].filter((s) => !s.tool)];
+  const llm = createMockServer({ steps, log: path.join(tmp, 'llm.jsonl') });
   const llmPort = await listen(llm);
 
   const isPR = name === 'pr-automation';
@@ -95,10 +97,10 @@ async function scenario(harness, name) {
     tools: isPR ? 'read-only' : 'full',
     prompt: isPR ? 'Run the echo check on this pull request.' : '',
     post_comment: isPR ? 'true' : 'false',
-    fail_on: isPR ? 'warning' : '',
+    fail_on: isPR && hasMcp ? 'warning' : '',
     sarif: 'true',
     timeout_minutes: '5',
-    json_schema: isPR ? JSON.stringify({ type: 'object', required: ['verdict'], properties: { verdict: { type: 'string', enum: ['pass', 'fail'] }, score: { type: 'integer' } } }) : '',
+    json_schema: isPR && hasMcp ? JSON.stringify({ type: 'object', required: ['verdict'], properties: { verdict: { type: 'string', enum: ['pass', 'fail'] }, score: { type: 'integer' } } }) : '',
     ...harnessInputs(harness),
   };
   const outputFile = path.join(tmp, 'output.txt');
@@ -162,14 +164,17 @@ async function scenario(harness, name) {
     ['prepare ran', prep.code === 0 && prep.outputs.run === 'true'],
     ['run succeeded', runJson.status === 'success'],
     ['final text', /ECHO_DONE/.test(runJson.finalText ?? '')],
-    ['finding collected', findings.length === 1 && findings[0].message === 'echo-check ran'],
     ['credentials stripped during run', runRes.credStripped === true],
     ['credentials restored after', fs.readFileSync(cred, 'utf8').includes('extraheader')],
     ['token absent from plan', !tokenLeak],
     ['summary written', /ECHO_DONE/.test(summary)],
     ['comment updated with result', comments.some((b) => /ECHO_DONE/.test(b))],
-    ['progress in comment', comments.some((b) => /reviewed the diff|read the request/.test(b))],
   ];
+  if (hasMcp) checks.push(
+    ['finding collected', findings.length === 1 && findings[0].message === 'echo-check ran'],
+    ['progress in comment', comments.some((b) => /reviewed the diff|read the request/.test(b))],
+  );
+  else checks.push(['native read tool ran', runJson.tools === steps.length - 1], ['token usage recorded', runJson.inputTokens > 0 && runJson.outputTokens > 0]);
   if (name === 'issue-tag') {
     checks.push(
       ['eyes reaction', gh.calls.some((c) => /reactions$/.test(c.path))],
@@ -189,7 +194,7 @@ async function scenario(harness, name) {
       ['create-PR link', comments.some((b) => /quick_pull=1/.test(b))],
       ['publish green', pub.code === 0],
     );
-  } else {
+  } else if (hasMcp) {
     checks.push(
       ['no commit in read-only', !graphql],
       ['review with 1 inline comment', review?.body?.comments?.length === 1 && review.body.comments[0].line === 3],
@@ -198,6 +203,8 @@ async function scenario(harness, name) {
       ['sarif written', fs.existsSync(path.join(stateDir, 'report', 'results.sarif'))],
       ['structured output validated', pub.outputs.structured_output && JSON.parse(pub.outputs.structured_output).verdict === 'fail'],
     );
+  } else {
+    checks.push(['read-only review published', !graphql && pub.code === 0]);
   }
   const failed = checks.filter(([, ok]) => !ok);
   console.log(`\n${failed.length ? '✗' : '✓'} ${harness} / ${name}`);

@@ -158,8 +158,8 @@ async function ciStatus(github, ctx, sha) {
 }
 
 /** Throws on what the inputs alone show cannot work. */
-export function validateRun({ adapter, model, endpoint, budgetUsd }) {
-  adapter.validate?.({ model, endpoint });
+export function validateRun({ adapter, budgetUsd, ...opts }) {
+  adapter.validate?.(opts);
   if (adapter.reportsCost === false && budgetUsd > 0) {
     throw new Error(`${adapter.id} does not report cost, so budget_usd cannot be enforced: use max_steps / timeout_minutes, or a harness that reports cost (opencode, pi, openclaw).`);
   }
@@ -222,7 +222,7 @@ export async function prepare({ env = process.env, stateDir, toolsDir }) {
   const isPR = ctx.isPR;
   // Mistakes in the inputs are reported now, before a tracking comment is posted and the harness
   // is installed: only what depends on a clone (a skill from `skills`) is left for later.
-  validateRun({ adapter, model, endpoint, budgetUsd: inputs.budgetUsd });
+  validateRun({ adapter, model, endpoint, budgetUsd: inputs.budgetUsd, harnessConfig: inputs.harnessConfig, jsonSchema: inputs.jsonSchema, failOn: inputs.failOn, loop });
 
   const own = ownComments(github);
   const listComments = commentLister(github, ctx);
@@ -372,18 +372,22 @@ export async function prepare({ env = process.env, stateDir, toolsDir }) {
     const mcpToolNames = toolDefinitions(mcpState).map((t) => t.name);
     const mcpServers = { ...(inputs.mcpConfig ?? {}), harness: { command: process.execPath, args: [MCP_SERVER], env: { HARNESS_STATE: stateDir } } };
     const warn = (m) => core.warning(m);
-    const prepared = adapter.prepare({ home, stateDir, workDir, model, endpoint, perms, mcpServers, mcpToolNames, harnessConfig: inputs.harnessConfig, warn });
+    const prepared = adapter.prepare({ home, stateDir, workDir, model, endpoint, apiKeyEnv: inputs.apiKeyEnv, perms, mcpServers, mcpToolNames, harnessConfig: inputs.harnessConfig, warn });
     const reportDir = path.join(stateDir, 'report');
     fs.mkdirSync(path.join(reportDir, 'config'), { recursive: true });
     for (const [name, content] of Object.entries(prepared.files ?? {})) fs.writeFileSync(path.join(reportDir, 'config', name), redactMcpSecrets(content, inputs.mcpConfig));
 
     // --- prompt ---------------------------------------------------------------------------------
     const triggerComment = ctx.eventName === 'pull_request_review_comment' ? { path: ctx.comment?.path, line: ctx.comment?.line, diffHunk: ctx.comment?.diff_hunk } : null;
+    if (thread?.length >= 30_000) {
+      thread = adapterId === 'harn' ? `Read the full conversation in ${path.join(stateDir, 'thread.md')}.` : '(long conversation: read it with the read_thread tool)';
+    }
     const promptArgs = {
       intent,
       targetBranch,
       loop,
       harness: inputs.harness,
+      stateDir,
       mode: modeInfo.mode,
       ctx,
       perms,
@@ -394,7 +398,7 @@ export async function prepare({ env = process.env, stateDir, toolsDir }) {
       pr,
       prCode,
       changedFiles,
-      thread: thread && thread.length < 30_000 ? thread : thread ? '(long conversation: read it with the read_thread tool)' : null,
+      thread,
       triggerComment,
       isPR: Boolean(pr),
       ciStatus: Boolean(ci),
@@ -428,6 +432,7 @@ export async function prepare({ env = process.env, stateDir, toolsDir }) {
         sandbox = await core.group('Agent user', () => setupSandbox({
           // what the agent changes, and where the Run step writes
           writable,
+          privateWritable: adapterId === 'harn' ? [prepared.env.HARN_HOME] : [],
           // it adds its results next to the files Prepare wrote, which it cannot replace
           sticky: [stateDir, reportDir],
           readable: [path.dirname(bin).replace(/\/node_modules\/\.bin$/, ''), ACTION_ROOT, process.execPath],

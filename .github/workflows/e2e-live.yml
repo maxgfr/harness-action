@@ -9,7 +9,7 @@ on:
   workflow_dispatch:
     inputs:
       harness:
-        description: 'opencode | codex | pi | openclaw (empty = all)'
+        description: 'opencode | codex | pi | openclaw | harn (empty = all)'
         required: false
         default: ''
       model:
@@ -26,7 +26,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include: ${{ fromJSON(inputs.harness != '' && format('[{{"harness":"{0}","model":"{1}"}}]', inputs.harness, inputs.model) || '[{"harness":"opencode","model":""},{"harness":"pi","model":""},{"harness":"openclaw","model":""},{"harness":"codex","model":""}]') }}
+        include: ${{ fromJSON(inputs.harness != '' && format('[{{"harness":"{0}","model":"{1}"}}]', inputs.harness, inputs.model) || '[{"harness":"opencode","model":""},{"harness":"pi","model":""},{"harness":"openclaw","model":""},{"harness":"codex","model":""},{"harness":"harn","model":""}]') }}
     uses: ./.github/workflows/e2e-scenarios.yml
     with:
       harness: ${{ matrix.harness }}
