@@ -28,9 +28,8 @@ function replay(id, file) {
   const adapter = getAdapter(id);
   const acc = createAccumulator();
   const text = fs.readFileSync(path.join(FIX, file), 'utf8');
-  const state = {};
   const events = adapter.streaming
-    ? text.split('\n').filter(Boolean).flatMap((l) => adapter.parse(JSON.parse(l), state))
+    ? text.split('\n').filter(Boolean).flatMap((l) => adapter.parse(JSON.parse(l)))
     : adapter.parseAll(text);
   for (const ev of events) acc.push(ev);
   return { acc, events };
@@ -153,10 +152,9 @@ test('mistakes the inputs alone show are reported before anything is posted or i
   v('pi', { skill: 'remote-one', skills: 'acme/skills' })(); // known only after the clone
 });
 
-test('every pinned npm harness version has a lockfile of its whole dependency tree', () => {
+test('every pinned harness version has a lockfile of its whole dependency tree', () => {
   const versions = JSON.parse(fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..', 'src', 'harness', 'versions.json'), 'utf8'));
   for (const [id, meta] of Object.entries(versions)) {
-    if (id === 'harn') continue; // release binary with pinned SHA-256
     const file = lockFile(id, meta.version);
     assert.ok(fs.existsSync(file), `${file} is missing: run node scripts/bump-harnesses.mjs --lock`);
     const lock = JSON.parse(fs.readFileSync(file, 'utf8'));

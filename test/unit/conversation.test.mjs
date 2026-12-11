@@ -7,7 +7,7 @@ import { execFileSync } from 'node:child_process';
 import { createGitHubMock } from '../mock-github/server.mjs';
 import { createClient } from '../../src/github/api.mjs';
 import { restoreSessionArtifact } from '../../src/github/session-store.mjs';
-import { HARNESS_IDS, resolveHarness, permissionProfile, getAdapter } from '../../src/harness/index.mjs';
+import { resolveHarness, permissionProfile, getAdapter } from '../../src/harness/index.mjs';
 import { buildConfig as oc2Config, permissionRules, mcpReady } from '../../src/harness/opencode.mjs';
 import { resolveEndpoint } from '../../src/harness/providers.mjs';
 import { readInputs, loopSettings, sessionThread, sessionCachePrefix } from '../../src/inputs.mjs';
@@ -19,13 +19,12 @@ import { stepIndex } from '../mock-llm/server.mjs';
 
 const inputs = (over = {}) => readInputs(Object.fromEntries(Object.entries({ model: 'a/b', ...over }).map(([k, v]) => [`INPUT_${k.toUpperCase()}`, v])));
 
-test('harnesses: opencode (OpenCode 2), codex, pi, openclaw, harn', () => {
+test('harnesses: opencode (OpenCode 2), codex, pi, openclaw', () => {
   assert.equal(resolveHarness('opencode').meta.package, '@opencode/cli');
   assert.equal(resolveHarness('opencode', '2.3.0').version, '2.3.0');
   assert.throws(() => resolveHarness('opencode', '1.19.5'), /only OpenCode 2/);
   assert.equal(resolveHarness('pi').meta.package, '@earendil-works/pi-coding-agent');
   assert.equal(resolveHarness('openclaw').meta.package, 'openclaw');
-  assert.equal(resolveHarness('harn').meta.bin, 'harn');
   assert.throws(() => resolveHarness('claw'), /Unknown harness/);
   assert.throws(() => resolveHarness('opencode-v1'), /Unknown harness/);
 });
@@ -95,7 +94,7 @@ test('feedback prompts', () => {
   const undeclared = feedbackPrompt({ iteration: 2, max: 3 });
   assert.match(undeclared, /task_complete/);
   // every harness resumes its session: the loop relies on it
-  for (const id of HARNESS_IDS) {
+  for (const id of ['opencode', 'codex', 'pi', 'openclaw']) {
     const a = getAdapter(id);
     assert.equal(typeof a.importSession, 'function', id);
     assert.equal(typeof a.exportSession, 'function', id);

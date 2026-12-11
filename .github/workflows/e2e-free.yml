@@ -2,7 +2,7 @@ name: E2E (free models)
 
 # The live scenarios of e2e-scenarios.yml on every push, with no secret and no cost: OpenCode's
 # free models answer without a key, through the opencode CLI only — so the harness is opencode
-# (the harnesses are covered by the mock e2e of ci.yml and by e2e-live.yml). Free, so with
+# (the four harnesses are covered by the mock e2e of ci.yml and by e2e-live.yml). Free, so with
 # `extended`: every feature that needs no GitHub write access. The model is picked from
 # OpenCode's live catalog (scripts/free-model.mjs). Free models get rate-limited or withdrawn,
 # so a failed run (core or extended) is retried once, whole, on the next candidate; `free-e2e`

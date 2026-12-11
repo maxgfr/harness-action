@@ -11,7 +11,7 @@ on:
   workflow_dispatch:
     inputs:
       harness:
-        description: 'opencode | codex | pi | openclaw | harn'
+        description: 'opencode | codex | pi | openclaw'
         required: false
         default: 'opencode'
       prompt:
@@ -40,19 +40,15 @@ jobs:
         env:
           BODY: ${{ github.event.comment.body || format('harness={0}', inputs.harness) }}
         run: |
-          h=$(printf '%s' "$BODY" | grep -oE 'harness=(opencode|codex|pi|openclaw|harn)' | head -1 | cut -d= -f2)
+          h=$(printf '%s' "$BODY" | grep -oE 'harness=(opencode|codex|pi|openclaw)' | head -1 | cut -d= -f2)
           echo "harness=${h:-opencode}" >> "$GITHUB_OUTPUT"
-          if grep -q 'expect=resumed' <<< "$BODY"; then echo "expect=resumed" >> "$GITHUB_OUTPUT"; else echo "expect=new" >> "$GITHUB_OUTPUT"; fi
+          if printf '%s' "$BODY" | grep -q 'expect=resumed'; then echo "expect=resumed" >> "$GITHUB_OUTPUT"; else echo "expect=new" >> "$GITHUB_OUTPUT"; fi
       - name: Start the mock LLM
         env:
           SCRIPT: ${{ github.event.issue.pull_request && 'test/e2e/github-pr-script.json' || 'test/e2e/github-issue-script.json' }}
         run: |
-          cp -R test/mock-llm "$RUNNER_TEMP/mock-llm"
-          if [ "${{ steps.pick.outputs.harness }}" = harn ]; then
-            jq '.steps |= map(select(has("tool") | not))' "$SCRIPT" > "$RUNNER_TEMP/script.json"
-          else
-            cp "$SCRIPT" "$RUNNER_TEMP/script.json"
-          fi
+          cp -r test/mock-llm "$RUNNER_TEMP/mock-llm"
+          cp "$SCRIPT" "$RUNNER_TEMP/script.json"
           nohup node "$RUNNER_TEMP/mock-llm/server.mjs" --port 4010 --script "$RUNNER_TEMP/script.json" > "$RUNNER_TEMP/mock.log" 2>&1 &
           sleep 1
       - name: harness-action

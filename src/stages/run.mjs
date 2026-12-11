@@ -39,7 +39,7 @@ export function spentLimit(limits, { elapsedMin, tools, cost }) {
   return null;
 }
 
-/** A harness session / thread id (e.g. `ses_…`, a UUID, or harn's hex id). */
+/** A harness session / thread id as the four harnesses write them (`ses_…`, a UUID). */
 export const isSessionId = (id) => typeof id === 'string' && /^[A-Za-z0-9][\w.-]{0,127}$/.test(id);
 
 /** Runs the completion check. Never throws. */

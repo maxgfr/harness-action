@@ -1,5 +1,5 @@
 name: harness-action
-description: 'Run a coding-agent harness (OpenCode, Codex, Pi, OpenClaw, harn) in GitHub Actions: any model, any skill, chat, loops.'
+description: 'Run a coding-agent harness (OpenCode, Codex, Pi, OpenClaw) in GitHub Actions: any model, any skill, chat, loops.'
 author: maxgfr
 
 branding:
@@ -13,11 +13,11 @@ inputs:
     required: false
     default: ''
   harness:
-    description: 'Which harness drives the run: `opencode` (default, OpenCode 2), `codex`, `pi`, `openclaw` or `harn`.'
+    description: 'Which harness drives the run: `opencode` (default, OpenCode 2), `codex`, `pi` or `openclaw`.'
     required: false
     default: 'opencode'
   harness_version:
-    description: 'Harness version (harn release or npm version). Empty = the version pinned and tested by this release.'
+    description: 'Harness npm version. Empty = the version pinned and tested by this release.'
     required: false
     default: ''
 
@@ -44,7 +44,7 @@ inputs:
     required: false
     default: ''
   max_iterations:
-    description: 'Loop mode: how many turns the agent gets in the same session. After each turn, `loop_until` is run (or, without it, the agent must call `task_complete`); until then it is re-prompted with the result. Default 1 (no loop), 5 when `loop_until` is set. harn requires `loop_until` for multiple iterations.'
+    description: 'Loop mode: how many turns the agent gets in the same session. After each turn, `loop_until` is run (or, without it, the agent must call `task_complete`); until then it is re-prompted with the result. Default 1 (no loop), 5 when `loop_until` is set.'
     required: false
     default: ''
   loop_until:
@@ -83,7 +83,7 @@ inputs:
     required: false
     default: 'auto'
   allow_bash:
-    description: 'Shell commands allowed at the `edit` level (glob patterns, one per line, e.g. `npm test*`). Enforced per pattern by OpenCode; Pi and OpenClaw can only enable the shell as a whole; Codex runs commands inside its sandbox. harn disables Bash when an allowlist is requested.'
+    description: 'Shell commands allowed at the `edit` level (glob patterns, one per line, e.g. `npm test*`). Enforced per pattern by OpenCode; Pi and OpenClaw can only enable the shell as a whole; Codex runs commands inside its sandbox.'
     required: false
     default: ''
   harness_args:
@@ -91,15 +91,15 @@ inputs:
     required: false
     default: ''
   harness_config:
-    description: 'Harness-native configuration merged on top of the generated one: JSON (inline or path) for harn (`config.json`), OpenCode, OpenClaw (`openclaw.json`) and Pi (`{"settings.json": {…}}`), JSON or TOML for Codex.'
+    description: 'Harness-native configuration merged on top of the generated one: JSON (inline or path) for OpenCode, OpenClaw (`openclaw.json`) and Pi (`{"settings.json": {…}}`), JSON or TOML for Codex.'
     required: false
     default: ''
   mcp_config:
-    description: 'Extra MCP servers, in one portable JSON shape (harn has no MCP client and ignores these servers): `{"name": {"command": "npx", "args": […], "env": {…}}}` or `{"name": {"url": "https://…", "headers": {…}}}`.'
+    description: 'Extra MCP servers, in one portable JSON shape for every harness: `{"name": {"command": "npx", "args": […], "env": {…}}}` or `{"name": {"url": "https://…", "headers": {…}}}`.'
     required: false
     default: ''
   json_schema:
-    description: 'JSON schema (inline or path) of a structured result. The agent must submit it through the `submit_structured_output` tool; it is validated and exposed as the `structured_output` output. Requires MCP support.'
+    description: 'JSON schema (inline or path) of a structured result. The agent must submit it through the `submit_structured_output` tool; it is validated and exposed as the `structured_output` output.'
     required: false
     default: ''
   max_steps:
@@ -111,7 +111,7 @@ inputs:
     required: false
     default: '30'
   budget_usd:
-    description: 'Stop the agent when its reported cost exceeds this many USD (OpenCode, Pi and OpenClaw report cost; Codex and harn report only tokens and refuse a budget; OpenClaw is checked after each turn). Empty = no budget.'
+    description: 'Stop the agent when its reported cost exceeds this many USD (OpenCode, Pi and OpenClaw report cost; Codex does not, so it refuses a budget; OpenClaw is checked after each turn). Empty = no budget.'
     required: false
     default: ''
 
@@ -187,7 +187,7 @@ inputs:
 
   # ── reporting ─────────────────────────────────────────────────────────────────────────────
   fail_on:
-    description: 'Fail the job when the agent reports a finding at or above this severity: `error`, `warning` or `notice`. Empty = never. harn cannot collect MCP findings.'
+    description: 'Fail the job when the agent reports a finding at or above this severity: `error`, `warning` or `notice`. Empty = never.'
     required: false
     default: ''
   on_agent_error:

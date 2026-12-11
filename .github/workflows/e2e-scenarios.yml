@@ -14,7 +14,7 @@ on:
   workflow_call:
     inputs:
       harness:
-        description: 'opencode | codex | pi | openclaw | harn'
+        description: 'opencode | codex | pi | openclaw'
         type: string
         required: true
       model:
@@ -85,7 +85,7 @@ jobs:
           skill: echo-check
           tools: read-only
           prompt: Run the echo check on this repository. You are read-only, so do not create files; report the finding.
-          budget_usd: ${{ inputs.harness != 'codex' && inputs.harness != 'harn' && '0.50' || '' }} # codex and harn report only tokens
+          budget_usd: ${{ inputs.harness != 'codex' && '0.50' || '' }} # codex reports no cost: refused
           timeout_minutes: '10'
           on_agent_error: fail
 
@@ -117,7 +117,7 @@ jobs:
           loop_until: bash "$RUNNER_TEMP/loop-check.sh"
           max_iterations: '3'
           session_key: ${{ env.SESSION_KEY }}
-          budget_usd: ${{ inputs.harness != 'codex' && inputs.harness != 'harn' && '0.50' || '' }} # codex and harn report only tokens
+          budget_usd: ${{ inputs.harness != 'codex' && '0.50' || '' }} # codex reports no cost: refused
           timeout_minutes: '10'
           on_agent_error: fail
 
@@ -131,15 +131,13 @@ jobs:
           tools: read-only
           prompt: Without reading any file, answer from memory of this conversation only — what is the exact name of the file you created in your previous turn? Answer with the file name only.
           session_key: ${{ env.SESSION_KEY }}
-          budget_usd: ${{ inputs.harness != 'codex' && inputs.harness != 'harn' && '0.50' || '' }} # codex and harn report only tokens
+          budget_usd: ${{ inputs.harness != 'codex' && '0.50' || '' }} # codex reports no cost: refused
           timeout_minutes: '10'
           on_agent_error: fail
 
       - name: Check
         if: steps.m.outputs.model != ''
         env:
-          HARNESS: ${{ inputs.harness }}
-          SKILL_REPORT: ${{ steps.skill.outputs.report_dir }}
           SKILL: ${{ steps.skill.outputs.conclusion }}
           FINDINGS: ${{ steps.skill.outputs.findings_count }}
           LOOP: ${{ steps.loop.outputs.conclusion }}
@@ -151,11 +149,7 @@ jobs:
           echo "skill=$SKILL findings=$FINDINGS | loop=$LOOP iterations=$ITER | resume=$RESUME resumed=$RESUMED"
           echo "--- turn 3 answer:"; cat "$REPORT/final.md"; echo
           test "$SKILL" = success
-          if [ "$HARNESS" = harn ]; then
-            grep -q ECHO_DONE "$SKILL_REPORT/final.md"
-          else
-            test "$FINDINGS" -ge 1
-          fi
+          test "$FINDINGS" -ge 1
           test "$LOOP" = success
           test "$ITER" -ge 2   # the check failed once and the agent fixed it from its output
           grep -qx 'harness-loop-ok' LOOP.md

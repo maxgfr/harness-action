@@ -60,7 +60,7 @@ export function runHarness({ adapter, bin, args, stdin, cwd, env, executionFile,
     const rawGuard = showFullOutput ? crypto.randomBytes(16).toString('hex') : null;
     if (rawGuard) log(`::stop-commands::${rawGuard}`);
 
-    const child = spawn(bin, args, { cwd, env, stdio: [adapter.stdinMode ?? 'pipe', 'pipe', 'pipe'] });
+    const child = spawn(bin, args, { cwd, env, stdio: ['pipe', 'pipe', 'pipe'] });
 
     const kill = (reason) => {
       if (killedReason) return;
@@ -83,7 +83,6 @@ export function runHarness({ adapter, bin, args, stdin, cwd, env, executionFile,
     };
 
     let stdoutAll = '';
-    const parseState = {}; // per process, including each iteration of a resumed session
     const lines = lineSplitter((line) => {
       if (raw) fs.writeSync(raw, line + '\n');
       if (showFullOutput) log(line);
@@ -92,7 +91,7 @@ export function runHarness({ adapter, bin, args, stdin, cwd, env, executionFile,
       let obj;
       try { obj = JSON.parse(line); } catch { return; }
       let events;
-      try { events = adapter.parse(obj, parseState); } catch { return; } // an event of a shape the adapter does not know
+      try { events = adapter.parse(obj); } catch { return; } // an event of a shape the adapter does not know
       for (const ev of events) emit(ev);
     });
 
@@ -108,8 +107,8 @@ export function runHarness({ adapter, bin, args, stdin, cwd, env, executionFile,
     // A harness that exits before it has read its prompt closes the pipe under us (EPIPE). The
     // exit code and stderr say what happened; an unhandled stream error would kill this process
     // before it can report them.
-    child.stdin?.on('error', () => {});
-    child.stdin?.end(stdin ?? undefined);
+    child.stdin.on('error', () => {});
+    if (stdin != null) child.stdin.end(stdin); else child.stdin.end();
 
     const timer = setTimeout(() => kill(`timeout after ${limits.timeoutMinutes} min (timeout_minutes)`), limits.timeoutMinutes * 60_000);
     timer.unref();

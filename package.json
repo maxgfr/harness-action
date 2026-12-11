@@ -1,7 +1,7 @@
 {
   "name": "harness-action",
   "private": true,
-  "description": "Run an open-source coding-agent harness (OpenCode, Codex, Pi, OpenClaw, harn) in GitHub Actions with any model and any Agent Skill.",
+  "description": "Run an open-source coding-agent harness (OpenCode, Codex, Pi, OpenClaw) in GitHub Actions with any model and any Agent Skill.",
   "type": "module",
   "license": "MIT",
   "engines": {

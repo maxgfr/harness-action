@@ -7,7 +7,6 @@
 //   { t: 'tool_result', name, output, error } tool call finished
 //   { t: 'usage', input, output, cost }       incremental token usage; cost in USD when known
 //   { t: 'error', message }                   harness / provider error
-// Streaming adapters receive parse(event, state) with a fresh state object per process.
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -15,14 +14,12 @@ import opencode from './opencode.mjs';
 import codex from './codex.mjs';
 import pi from './pi.mjs';
 import openclaw from './openclaw.mjs';
-import harn from './harn.mjs';
-import { harnReleaseUrl } from './install.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 export const VERSIONS = JSON.parse(fs.readFileSync(path.join(HERE, 'versions.json'), 'utf8'));
 export const MCP_SERVER = path.resolve(HERE, '..', 'mcp', 'server.mjs');
 
-const ADAPTERS = { opencode, codex, pi, openclaw, harn };
+const ADAPTERS = { opencode, codex, pi, openclaw };
 /** The harnesses the `harness` input accepts. */
 export const HARNESS_IDS = Object.keys(ADAPTERS);
 
@@ -40,7 +37,6 @@ export function getAdapter(id) {
 export function resolveHarness(id, requested = '') {
   const adapter = getAdapter(id);
   const meta = VERSIONS[id];
-  if (id === 'harn' && requested) harnReleaseUrl(requested); // also used in the cache path
   if (id === 'opencode' && /^[01](\.|$)/.test(requested)) throw new Error(`harness_version ${requested}: only OpenCode 2 (@opencode/cli 2.x) is supported`);
   return { id, adapterId: id, adapter, meta, version: requested || meta.version };
 }

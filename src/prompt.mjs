@@ -31,23 +31,19 @@ export function skillInvocation(harness, skill) {
  */
 export function buildPrompt(p) {
   const { harness, mode, ctx, perms, skills = [], skill, request, extraInstructions, pr, changedFiles = [], thread, triggerComment, isPR, ciStatus, schema, allowBash = [], commitMode } = p;
-  const hasMcp = harness !== 'harn';
   const tool = (t) => `\`${mcpToolName(harness, t)}\``;
-  const diff = hasMcp ? tool('get_pr_diff') : `the file \`${p.stateDir}/pr.diff\``;
   const L = [];
   L.push(`You are a coding agent running non-interactively inside a GitHub Actions job for the repository **${ctx.repoFull}**. Nobody will answer questions during this run: make reasonable decisions, state your assumptions, and finish the task.`);
   L.push('');
   L.push('## Environment');
   if (pr && p.prCode === false) {
     // (a comment on a fork's pull request, or a head that could not be fetched)
-    L.push(`- Working directory: the repository checkout on its base branch — NOT the code of pull request #${pr.number}. Read the pull request's changes with ${diff}; the files on disk do not contain them.`);
+    L.push(`- Working directory: the repository checkout on its base branch — NOT the code of pull request #${pr.number}. Read the pull request's changes with ${tool('get_pr_diff')}; the files on disk do not contain them.`);
   } else {
     L.push(`- Working directory: the repository checkout${pr ? ` (pull request #${pr.number}, branch \`${pr.headRef}\`)` : ''}.`);
   }
   L.push(`- Permission level: ${PERMS_TEXT[perms.level]}`);
-  if (harness === 'harn' && perms.bash === 'allowlist') {
-    L.push('- The bash tool is disabled for this run.');
-  } else if (perms.bash === 'allowlist') {
+  if (perms.bash === 'allowlist') {
     L.push(`- Allowed shell commands (glob patterns): ${allowBash.map((c) => `\`${c}\``).join(', ')}`);
     L.push('  Run them as they are: every part of a pipe, `&&` / `;` chain or subshell is checked on its own, so `npm test | tail` is denied when `tail` is not allowed. No pipes, chains or redirections around allowed commands; their full output comes back to you anyway.');
   }
@@ -59,23 +55,17 @@ export function buildPrompt(p) {
     );
   }
   L.push('');
-  if (hasMcp) {
-    L.push('## Tools of the `harness` MCP server');
-    L.push(`- ${tool('update_progress')} — keep a short Markdown checklist of your plan up to date (call it at the start and after each step).`);
-    L.push(`- ${tool('report_finding')} — report each problem you find at a file/line (severity error | warning | notice).`);
-    L.push(`- ${tool('read_thread')} — the full issue / pull request conversation.`);
-    if (isPR) {
-      L.push(`- ${tool('get_pr_diff')} — the pull request diff.`);
-      L.push(`- ${tool('add_inline_comment')} — a review comment on a line of the diff (posted together as one review at the end).`);
-    }
-    if (ciStatus) L.push(`- ${tool('get_ci_status')} — the CI checks of the head commit.`);
-    if (schema) L.push(`- ${tool('submit_structured_output')} — REQUIRED: call it exactly once at the end with the result, following its schema.`);
-    if (p.loop?.maxIterations > 1 && !p.loop.until) L.push(`- ${tool('task_complete')} — call it once the task is completely done and verified; until then you will be asked to continue.`);
-  } else {
-    L.push('Include findings and file/line references in your final message.');
-    if (pr) L.push(`- Pull request diff: ${diff}.`);
-    if (ciStatus) L.push(`- CI checks: ${p.stateDir}/ci.json.`);
+  L.push('## Tools of the `harness` MCP server');
+  L.push(`- ${tool('update_progress')} — keep a short Markdown checklist of your plan up to date (call it at the start and after each step).`);
+  L.push(`- ${tool('report_finding')} — report each problem you find at a file/line (severity error | warning | notice).`);
+  L.push(`- ${tool('read_thread')} — the full issue / pull request conversation.`);
+  if (isPR) {
+    L.push(`- ${tool('get_pr_diff')} — the pull request diff.`);
+    L.push(`- ${tool('add_inline_comment')} — a review comment on a line of the diff (posted together as one review at the end).`);
   }
+  if (ciStatus) L.push(`- ${tool('get_ci_status')} — the CI checks of the head commit.`);
+  if (schema) L.push(`- ${tool('submit_structured_output')} — REQUIRED: call it exactly once at the end with the result, following its schema.`);
+  if (p.loop?.maxIterations > 1 && !p.loop.until) L.push(`- ${tool('task_complete')} — call it once the task is completely done and verified; until then you will be asked to continue.`);
   const loopLine = loopInstructions(p.loop);
   if (loopLine) { L.push(''); L.push('## Done means verified'); L.push(loopLine); }
 
@@ -96,7 +86,7 @@ export function buildPrompt(p) {
   if (changedFiles.length) {
     L.push(`- Changed files (${changedFiles.length}):`);
     for (const f of changedFiles.slice(0, 100)) L.push(`  - \`${f.filename}\` (${f.status}, +${f.additions}/-${f.deletions})`);
-    if (changedFiles.length > 100) L.push(`  - … and ${changedFiles.length - 100} more (see ${diff})`);
+    if (changedFiles.length > 100) L.push(`  - … and ${changedFiles.length - 100} more (see ${tool('get_pr_diff')})`);
   }
   if (triggerComment?.path) L.push(`- The request was made on \`${triggerComment.path}\`${triggerComment.line ? ` line ${triggerComment.line}` : ''}:\n\n\`\`\`diff\n${triggerComment.diffHunk ?? ''}\n\`\`\``);
   if (thread) {
@@ -157,8 +147,7 @@ export function buildFollowupPrompt(p) {
   if (triggerComment?.path) L.push('', `It was written on \`${triggerComment.path}\`${triggerComment.line ? ` line ${triggerComment.line}` : ''}:\n\n\`\`\`diff\n${triggerComment.diffHunk ?? ''}\n\`\`\``);
   // Permissions are decided per message: restate them, they may differ from the last turn.
   if (p.perms) L.push('', `Permission level for THIS message: ${PERMS_TEXT[p.perms.level]}`);
-  if (p.harness === 'harn' && p.perms?.bash === 'allowlist') L.push('The bash tool is disabled for this run.');
-  else if (p.perms?.bash === 'allowlist') L.push(`Allowed shell commands: ${(p.allowBash ?? []).map((c) => `\`${c}\``).join(', ')} — run them as they are, without pipes, chains or redirections (each part is checked on its own).`);
+  if (p.perms?.bash === 'allowlist') L.push(`Allowed shell commands: ${(p.allowBash ?? []).map((c) => `\`${c}\``).join(', ')} — run them as they are, without pipes, chains or redirections (each part is checked on its own).`);
   if (p.perms?.edit && p.targetBranch) L.push(`You are on \`${p.targetBranch}\`, the branch of this conversation: your earlier changes are there.`);
   L.push('', '<request>', request, '</request>');
   if (extraInstructions) L.push('', extraInstructions);

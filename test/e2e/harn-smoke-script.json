@@ -1,6 +1,0 @@
-{
-  "steps": [
-    { "tool": "read", "args": { "path": "README.md", "limit": 1 } },
-    { "text": "ECHO_DONE — read README.md." }
-  ]
-}

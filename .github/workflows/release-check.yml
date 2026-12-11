@@ -27,14 +27,12 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        harness: [opencode, codex, pi, openclaw, harn]
+        harness: [opencode, codex, pi, openclaw]
     steps:
       - uses: actions/checkout@v7
       - name: Start the mock LLM
-        env:
-          SCRIPT: ${{ matrix.harness == 'harn' && 'test/e2e/harn-smoke-script.json' || 'test/e2e/smoke-script.json' }}
         run: |
-          nohup node test/mock-llm/server.mjs --port 4010 --script "$SCRIPT" > "$RUNNER_TEMP/mock.log" 2>&1 &
+          nohup node test/mock-llm/server.mjs --port 4010 --script test/e2e/smoke-script.json > "$RUNNER_TEMP/mock.log" 2>&1 &
           sleep 1
       - uses: actions/checkout@v7
         with:
@@ -53,12 +51,5 @@ jobs:
           skills: ./test/fixtures/skills
           skill: echo-check
           prompt: Run the echo check.
-          json_schema: ${{ matrix.harness != 'harn' && '{"type":"object","required":["verdict"],"properties":{"verdict":{"type":"string"}}}' || '' }}
-      - env:
-          CONCLUSION: ${{ steps.harness.outputs.conclusion }}
-          FINDINGS: ${{ steps.harness.outputs.findings_count }}
-          REPORT: ${{ steps.harness.outputs.report_dir }}
-        run: |
-          test "$CONCLUSION" = success
-          test "$FINDINGS" = "${{ matrix.harness == 'harn' && '0' || '1' }}"
-          if [ "${{ matrix.harness }}" = harn ]; then grep -q ECHO_DONE "$REPORT/final.md"; fi
+          json_schema: '{"type":"object","required":["verdict"],"properties":{"verdict":{"type":"string"}}}'
+      - run: test "${{ steps.harness.outputs.conclusion }}" = success && test "${{ steps.harness.outputs.findings_count }}" = 1

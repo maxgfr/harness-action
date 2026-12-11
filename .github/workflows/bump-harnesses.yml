@@ -32,6 +32,4 @@ jobs:
 
             Only stable releases published at least 3 days ago are adopted (`MIN_RELEASE_AGE_DAYS`), so a compromised publish has time to be caught and pulled before it is pinned.
 
-            Each harn version includes the four Linux and macOS SHA-256 values from its release manifest.
-
             The keyless e2e matrix (CI) validates every harness against the new versions.
