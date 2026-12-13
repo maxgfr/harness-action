@@ -132,11 +132,17 @@ jobs:
           on_agent_error: fail
       - name: Keep the agent out of the workflows
         run: git checkout HEAD -- .github && git clean -fdq -- .github
+      # nothing changed by the agent: no new commit, so no second CI run (the bump commit stands)
       - id: commit
         env:
           GITHUB_TOKEN: ${{ github.token }}
+          SHA: ${{ needs.bump.outputs.sha }}
           CHANGES: ${{ needs.bump.outputs.changes }}
         run: |
+          if git diff --quiet "$SHA" -- . && [ -z "$(git ls-files --others --exclude-standard)" ]; then
+            echo "The agent changed nothing."
+            exit 0
+          fi
           node scripts/commit-branch.mjs --branch bump-harnesses --message 'chore: bump pinned harness versions' \
             --body "$(printf '%s\n\nThe code was adapted to the new versions by the agent.' "$CHANGES")"
 
