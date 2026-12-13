@@ -35,7 +35,10 @@ jobs:
       pr: ${{ steps.head.outputs.pr }}
       sha: ${{ steps.head.outputs.sha }}
     steps:
+      # main even when the workflow is dispatched on another branch (to test it)
       - uses: actions/checkout@v7
+        with:
+          ref: main
       - uses: actions/setup-node@v7
         with:
           node-version: '24'
@@ -46,6 +49,7 @@ jobs:
         uses: peter-evans/create-pull-request@v8
         with:
           branch: bump-harnesses
+          base: main
           delete-branch: true
           sign-commits: true
           commit-message: 'chore: bump pinned harness versions'
@@ -61,9 +65,10 @@ jobs:
         if: steps.bump.outputs.changes != ''
         env:
           GH_TOKEN: ${{ github.token }}
+          BASE: main
         run: |
           echo "sha=$(git ls-remote origin refs/heads/bump-harnesses | cut -f1)" | tee -a "$GITHUB_OUTPUT"
-          echo "pr=$(gh pr list --repo "$GITHUB_REPOSITORY" --head bump-harnesses --state open --json number --jq '.[0].number')" | tee -a "$GITHUB_OUTPUT"
+          echo "pr=$(gh pr list --repo "$GITHUB_REPOSITORY" --head bump-harnesses --base "$BASE" --state open --json number --jq '.[0].number')" | tee -a "$GITHUB_OUTPUT"
 
   verify:
     needs: bump
@@ -91,6 +96,8 @@ jobs:
       sha: ${{ steps.head.outputs.sha }}
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: main
       # HEAD stays on main, the files become the bump's: the PR step below commits the whole diff
       - name: Start from the bump
         env:
@@ -132,6 +139,7 @@ jobs:
         uses: peter-evans/create-pull-request@v8
         with:
           branch: bump-harnesses
+          base: main
           sign-commits: true
           commit-message: 'chore: bump pinned harness versions'
           title: 'chore: bump pinned harness versions'
@@ -170,7 +178,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           PR: ${{ needs.bump.outputs.pr }}
+          BASE: main
           SHA: ${{ needs.reverify.result == 'success' && needs.fix.outputs.sha || needs.bump.outputs.sha }}
         run: |
           gh pr merge "$PR" --repo "$GITHUB_REPOSITORY" --squash --delete-branch --match-head-commit "$SHA"
-          gh workflow run ci.yml --repo "$GITHUB_REPOSITORY" --ref main
+          gh workflow run ci.yml --repo "$GITHUB_REPOSITORY" --ref "$BASE"
