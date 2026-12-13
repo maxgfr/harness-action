@@ -1,21 +1,37 @@
 name: Bump harnesses
 
-# Every day, unattended, end to end:
-#   1. bump  — pin the newest stable release of each harness published at least 3 days ago
-#              (MIN_RELEASE_AGE_DAYS) and lock its dependencies, on the `bump-harnesses` PR;
-#   2. verify — run the whole CI suite (ci.yml) on that commit. A PR opened with the job token
-#              triggers no workflow, so this workflow runs CI itself instead of waiting for it;
-#   3. fix   — if it fails, the agent of this repository (harness-action@v2, the last release)
-#              adapts the code to the new versions until `npm test` and the mock e2e pass, and
-#              the suite runs again on its commit;
-#   4. merge — once green, squash-merge exactly the commit that passed (signed by GitHub), then
-#              dispatch CI on main: a merge made with the job token triggers no push workflow,
-#              and release.yml releases after that CI like after a push.
-# A run that stays red leaves the PR open and the run failed: nothing reaches main untested.
+# Every day, unattended, straight to main (no pull request):
+#   1. bump    — pin the newest stable release of each harness published at least 3 days ago
+#                (MIN_RELEASE_AGE_DAYS), lock its dependencies, and commit that as one signed
+#                commit on the scratch branch `bump-harnesses`, on top of main;
+#   2. verify  — run the whole CI suite (ci.yml) on that commit;
+#   3. fix     — if it fails, the agent of this repository (harness-action@v2, the last release)
+#                adapts the code until `npm test` and the mock e2e pass; bump and fix are committed
+#                again as one signed commit, and the suite runs again on it;
+#   4. land    — once green, fast-forward main to exactly the commit that passed (refused if main
+#                moved meanwhile: the next run starts over from the new main);
+#   5. release — release.yml, called here: a push made with the job token triggers no workflow.
+# A run that stays red fails and leaves main untouched.
+#
+# To try the whole chain by hand without touching main:
+#   gh workflow run bump-harnesses.yml -f min_age_days=0 -f force_fix=true -f land=false
 on:
   schedule:
     - cron: '0 6 * * *'
   workflow_dispatch:
+    inputs:
+      min_age_days:
+        description: 'Cooldown in days (empty = 3). 0 adopts releases of today: for a test with land=false.'
+        required: false
+        default: ''
+      force_fix:
+        description: 'Run the agent step even when CI passes (to test it).'
+        type: boolean
+        default: false
+      land:
+        description: 'Fast-forward main and release once green. false = test run, main untouched.'
+        type: boolean
+        default: true
 
 permissions:
   contents: read
@@ -29,11 +45,9 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
-      pull-requests: write
     outputs:
       changes: ${{ steps.bump.outputs.changes }}
-      pr: ${{ steps.head.outputs.pr }}
-      sha: ${{ steps.head.outputs.sha }}
+      sha: ${{ steps.commit.outputs.sha }}
     steps:
       # main even when the workflow is dispatched on another branch (to test it)
       - uses: actions/checkout@v7
@@ -43,36 +57,20 @@ jobs:
         with:
           node-version: '24'
       - id: bump
+        env:
+          MIN_RELEASE_AGE_DAYS: ${{ inputs.min_age_days }}
         run: node scripts/bump-harnesses.mjs
-      - id: pr
-        if: steps.bump.outputs.changes != ''
-        uses: peter-evans/create-pull-request@v8
-        with:
-          branch: bump-harnesses
-          base: main
-          delete-branch: true
-          sign-commits: true
-          commit-message: 'chore: bump pinned harness versions'
-          title: 'chore: bump pinned harness versions'
-          body: |
-            ${{ steps.bump.outputs.changes }}
-
-            Only stable releases published at least 3 days ago are adopted (`MIN_RELEASE_AGE_DAYS`), so a compromised publish has time to be caught and pulled before it is pinned.
-
-            The bump workflow runs the CI suite on this branch, lets the agent fix what the new versions break, and merges it once green.
-      # read back from GitHub: the action's outputs are empty when the branch was already up to date
-      - id: head
+      - id: commit
         if: steps.bump.outputs.changes != ''
         env:
-          GH_TOKEN: ${{ github.token }}
-          BASE: main
+          GITHUB_TOKEN: ${{ github.token }}
+          CHANGES: ${{ steps.bump.outputs.changes }}
         run: |
-          echo "sha=$(git ls-remote origin refs/heads/bump-harnesses | cut -f1)" | tee -a "$GITHUB_OUTPUT"
-          echo "pr=$(gh pr list --repo "$GITHUB_REPOSITORY" --head bump-harnesses --base "$BASE" --state open --json number --jq '.[0].number')" | tee -a "$GITHUB_OUTPUT"
+          node scripts/commit-branch.mjs --branch bump-harnesses --message 'chore: bump pinned harness versions' --body "$CHANGES"
 
   verify:
     needs: bump
-    if: needs.bump.outputs.pr != '' && needs.bump.outputs.sha != ''
+    if: needs.bump.outputs.sha != ''
     permissions:
       contents: read
       pull-requests: read
@@ -85,20 +83,19 @@ jobs:
 
   fix:
     needs: [bump, verify]
-    if: always() && needs.bump.outputs.pr != '' && needs.verify.result == 'failure'
+    if: always() && needs.bump.outputs.sha != '' && (needs.verify.result == 'failure' || inputs.force_fix)
     runs-on: ubuntu-latest
     timeout-minutes: 60
     permissions:
       contents: write
-      pull-requests: write
       actions: read
     outputs:
-      sha: ${{ steps.head.outputs.sha }}
+      sha: ${{ steps.commit.outputs.sha }}
     steps:
       - uses: actions/checkout@v7
         with:
           ref: main
-      # HEAD stays on main, the files become the bump's: the PR step below commits the whole diff
+      # HEAD stays on main, the files become the bump's: the commit below holds bump and fix
       - name: Start from the bump
         env:
           SHA: ${{ needs.bump.outputs.sha }}
@@ -123,7 +120,7 @@ jobs:
 
             ${{ needs.bump.outputs.changes }}
 
-            The CI suite fails with them. Make the action work with these new versions.
+            ${{ needs.verify.result == 'failure' && 'The CI suite fails with them.' || 'The CI suite passed with them: check it, and change nothing if nothing is broken.' }} Make the action work with these new versions.
             - Reproduce first: `npm run check`, `npm test`, then the keyless e2e against the real binaries and a mock LLM, `node test/e2e/run.mjs --harness <harness>` (all four without the flag).
             - Read the harness's changelog or its installed package (`.harness/tools`) to see what changed: CLI flags, config format, output events, environment variables.
             - Fix the adapter code in src/ (and the tests' fixtures or expectations only where the harness's real behaviour changed).
@@ -135,23 +132,15 @@ jobs:
           on_agent_error: fail
       - name: Keep the agent out of the workflows
         run: git checkout HEAD -- .github && git clean -fdq -- .github
-      - id: pr
-        uses: peter-evans/create-pull-request@v8
-        with:
-          branch: bump-harnesses
-          base: main
-          sign-commits: true
-          commit-message: 'chore: bump pinned harness versions'
-          title: 'chore: bump pinned harness versions'
-          body: |
-            ${{ needs.bump.outputs.changes }}
+      - id: commit
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          CHANGES: ${{ needs.bump.outputs.changes }}
+        run: |
+          node scripts/commit-branch.mjs --branch bump-harnesses --message 'chore: bump pinned harness versions' \
+            --body "$(printf '%s\n\nThe code was adapted to the new versions by the agent.' "$CHANGES")"
 
-            Only stable releases published at least 3 days ago are adopted (`MIN_RELEASE_AGE_DAYS`), so a compromised publish has time to be caught and pulled before it is pinned.
-
-            The CI suite failed on the new versions; the agent adapted the code, and the bump workflow merges it once the suite passes again.
-      - id: head
-        run: echo "sha=$(git ls-remote origin refs/heads/bump-harnesses | cut -f1)" | tee -a "$GITHUB_OUTPUT"
-
+  # only when the agent changed something: otherwise the bump commit stands as verified
   reverify:
     needs: fix
     if: always() && needs.fix.result == 'success' && needs.fix.outputs.sha != ''
@@ -165,21 +154,32 @@ jobs:
       ref: ${{ needs.fix.outputs.sha }}
       attempt: '-fix'
 
-  merge:
+  land:
     needs: [bump, verify, fix, reverify]
-    if: always() && needs.bump.outputs.pr != '' && (needs.verify.result == 'success' || needs.reverify.result == 'success')
+    if: >-
+      always() && needs.bump.outputs.sha != '' && (github.event_name != 'workflow_dispatch' || inputs.land) &&
+      (needs.reverify.result == 'success' || (needs.verify.result == 'success' && needs.reverify.result == 'skipped' && needs.fix.result != 'failure'))
     runs-on: ubuntu-latest
     permissions:
       contents: write
-      pull-requests: write
-      actions: write
+    outputs:
+      sha: ${{ steps.land.outputs.sha }}
     steps:
-      - name: Merge the tested commit, then run CI on main (it releases)
+      - name: Fast-forward main to the tested commit
+        id: land
         env:
           GH_TOKEN: ${{ github.token }}
-          PR: ${{ needs.bump.outputs.pr }}
-          BASE: main
           SHA: ${{ needs.reverify.result == 'success' && needs.fix.outputs.sha || needs.bump.outputs.sha }}
         run: |
-          gh pr merge "$PR" --repo "$GITHUB_REPOSITORY" --squash --delete-branch --match-head-commit "$SHA"
-          gh workflow run ci.yml --repo "$GITHUB_REPOSITORY" --ref "$BASE"
+          gh api -X PATCH "repos/$GITHUB_REPOSITORY/git/refs/heads/main" -f sha="$SHA" -F force=false --silent
+          echo "sha=$SHA" | tee -a "$GITHUB_OUTPUT"
+          gh api -X DELETE "repos/$GITHUB_REPOSITORY/git/refs/heads/bump-harnesses" --silent || true
+
+  release:
+    needs: land
+    if: always() && needs.land.result == 'success'
+    permissions:
+      contents: write
+    uses: ./.github/workflows/release.yml
+    with:
+      sha: ${{ needs.land.outputs.sha }}
