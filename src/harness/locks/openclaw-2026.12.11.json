@@ -6,7 +6,7 @@
     "": {
       "name": "harness-tools",
       "dependencies": {
-        "openclaw": "2026.12.10"
+        "openclaw": "2026.12.11"
       }
     },
     "node_modules/@agentclientprotocol/sdk": {
@@ -949,9 +949,9 @@
       }
     },
     "node_modules/@openclaw/ai": {
-      "version": "2026.12.10",
-      "resolved": "https://registry.npmjs.org/@openclaw/ai/-/ai-2026.12.10.tgz",
-      "integrity": "sha512-NOG5UgOG/fV9L1kQjWHQt2rrIGVs/IrbsDmA1uNAQKl7qiXtRBz7aEtmowq25MsrZY6DgcQBA6r5vO6kZt07fQ==",
+      "version": "2026.12.11",
+      "resolved": "https://registry.npmjs.org/@openclaw/ai/-/ai-2026.12.11.tgz",
+      "integrity": "sha512-MyYI9Lebpu5Spup+bYCsXoef0ZvQ7TeSPur7Vxa4Quf8sBlSo2ey4EUvqGYtKtjd//GguKWXxG4URzf+BuqKYg==",
       "license": "MIT",
       "dependencies": {
         "@anthropic-ai/sdk": "0.137.0",
@@ -1183,30 +1183,30 @@
       }
     },
     "node_modules/@openclaw/proc-safe": {
-      "version": "0.6.0",
-      "resolved": "https://registry.npmjs.org/@openclaw/proc-safe/-/proc-safe-0.6.0.tgz",
-      "integrity": "sha512-kzchOmtyJ9Tj0wyW5lk5OXZPQiZiJOCFHMwOfpRGJtQGdhAu4rg9U7jnY7uzcpFa3608Q2Js0FDT9F8aMmDjSw==",
+      "version": "0.7.0",
+      "resolved": "https://registry.npmjs.org/@openclaw/proc-safe/-/proc-safe-0.7.0.tgz",
+      "integrity": "sha512-giYdbL2EEfRAGKSQefzDJGmbeGS/WGTNUQ3pSIZIcD441I0uFQRKw4OSay1HshR46VFqzs8FTYhZIcOJzMXAUg==",
       "license": "MIT",
       "engines": {
         "node": ">=22"
       },
       "optionalDependencies": {
-        "@openclaw/proc-safe-darwin-arm64": "0.6.0",
-        "@openclaw/proc-safe-darwin-x64": "0.6.0",
-        "@openclaw/proc-safe-freebsd-arm64": "0.6.0",
-        "@openclaw/proc-safe-freebsd-x64": "0.6.0",
-        "@openclaw/proc-safe-linux-arm64-gnu": "0.6.0",
-        "@openclaw/proc-safe-linux-arm64-musl": "0.6.0",
-        "@openclaw/proc-safe-linux-x64-gnu": "0.6.0",
-        "@openclaw/proc-safe-linux-x64-musl": "0.6.0",
-        "@openclaw/proc-safe-win32-arm64-msvc": "0.6.0",
-        "@openclaw/proc-safe-win32-x64-msvc": "0.6.0"
+        "@openclaw/proc-safe-darwin-arm64": "0.7.0",
+        "@openclaw/proc-safe-darwin-x64": "0.7.0",
+        "@openclaw/proc-safe-freebsd-arm64": "0.7.0",
+        "@openclaw/proc-safe-freebsd-x64": "0.7.0",
+        "@openclaw/proc-safe-linux-arm64-gnu": "0.7.0",
+        "@openclaw/proc-safe-linux-arm64-musl": "0.7.0",
+        "@openclaw/proc-safe-linux-x64-gnu": "0.7.0",
+        "@openclaw/proc-safe-linux-x64-musl": "0.7.0",
+        "@openclaw/proc-safe-win32-arm64-msvc": "0.7.0",
+        "@openclaw/proc-safe-win32-x64-msvc": "0.7.0"
       }
     },
     "node_modules/@openclaw/proc-safe-darwin-arm64": {
-      "version": "0.6.0",
-      "resolved": "https://registry.npmjs.org/@openclaw/proc-safe-darwin-arm64/-/proc-safe-darwin-arm64-0.6.0.tgz",
-      "integrity": "sha512-hVJq53CQJnUoCcgGMT7AwfaHGUFt+yvTalqM4KPQn3Y2G4WdZp2gsSCtGavYCgxQoY8qzdtiqY5NvIVZvOl5Pg==",
+      "version": "0.7.0",
+      "resolved": "https://registry.npmjs.org/@openclaw/proc-safe-darwin-arm64/-/proc-safe-darwin-arm64-0.7.0.tgz",
+      "integrity": "sha512-Y6wECFvt+9HkbCcV6Zr6n8h66vjm7vh9o2jLSaZKELxLg6XpsrqdnAHtuIRIwZ1ztE7j8jucBwz5WmKY8v8XYw==",
       "cpu": [
         "arm64"
       ],
@@ -1220,9 +1220,9 @@
       }
     },
     "node_modules/@openclaw/proc-safe-darwin-x64": {
-      "version": "0.6.0",
-      "resolved": "https://registry.npmjs.org/@openclaw/proc-safe-darwin-x64/-/proc-safe-darwin-x64-0.6.0.tgz",
-      "integrity": "sha512-hgQbSewquHCEPUPw68YDmHEBSJPcLUZ0FiCnuIRM4L9mQCfMsEH9CmMLJJ4zX/EsFOLCVqYiYoYLqInMpABH6Q==",
+      "version": "0.7.0",
+      "resolved": "https://registry.npmjs.org/@openclaw/proc-safe-darwin-x64/-/proc-safe-darwin-x64-0.7.0.tgz",
+      "integrity": "sha512-xFF9fEZhpwBmyRcSSm3LkC1QlEcqqSd3jzwPU7XTRVxpfIC1T0a6frJcTPYwltP1Dnv01s02croS9LFXHdGGQg==",
       "cpu": [
         "x64"
       ],
@@ -1236,9 +1236,9 @@
       }
     },
     "node_modules/@openclaw/proc-safe-freebsd-arm64": {
-      "version": "0.6.0",
-      "resolved": "https://registry.npmjs.org/@openclaw/proc-safe-freebsd-arm64/-/proc-safe-freebsd-arm64-0.6.0.tgz",
-      "integrity": "sha512-eSZjEtt48ns4m3EVbzDcs1mnqzpXiRT2Fo4TMAxsV3schErUROFVCkkYBV0DTjnlo4Syk+egGHMXTUaI9fDsoA==",
+      "version": "0.7.0",
+      "resolved": "https://registry.npmjs.org/@openclaw/proc-safe-freebsd-arm64/-/proc-safe-freebsd-arm64-0.7.0.tgz",
+      "integrity": "sha512-BKwF4B5qbS4p4pXcVOw4h9iqVXm20Nnfw29vqoLySzlYDi2YEm21y68vTwCjnuxJSN+GCo5jqdhOStthNIH+8Q==",
       "cpu": [
         "arm64"
       ],
@@ -1252,9 +1252,9 @@
       }
     },
     "node_modules/@openclaw/proc-safe-freebsd-x64": {
-      "version": "0.6.0",
-      "resolved": "https://registry.npmjs.org/@openclaw/proc-safe-freebsd-x64/-/proc-safe-freebsd-x64-0.6.0.tgz",
-      "integrity": "sha512-TPxbVZVUDE9wsEj9eYAKYH9QwTv2pWEDbn6EYqXAX/8XaQ6Dsax0kfad4ZnvXuvAZ/HDxU74pUdo3UUJN0Sb/Q==",
+      "version": "0.7.0",
+      "resolved": "https://registry.npmjs.org/@openclaw/proc-safe-freebsd-x64/-/proc-safe-freebsd-x64-0.7.0.tgz",
+      "integrity": "sha512-LbQb7cRGrx5LFJSok6VVRpnh4y0YL/6UMmsgCPHyoWqXD+03mxW8HBabkZmtSnzWY5q2taL7QkDXsfU835uI+Q==",
       "cpu": [
         "x64"
       ],
@@ -1268,9 +1268,9 @@
       }
     },
     "node_modules/@openclaw/proc-safe-linux-arm64-gnu": {
-      "version": "0.6.0",
-      "resolved": "https://registry.npmjs.org/@openclaw/proc-safe-linux-arm64-gnu/-/proc-safe-linux-arm64-gnu-0.6.0.tgz",
-      "integrity": "sha512-9DKqemKWI2bTxNwwVmQXCI35QbNpObYFTxZIOQSb3QebplksRGmqQ2WVD1+1IUpCFfEdYUaXt9/iiqeLKxtIhQ==",
+      "version": "0.7.0",
+      "resolved": "https://registry.npmjs.org/@openclaw/proc-safe-linux-arm64-gnu/-/proc-safe-linux-arm64-gnu-0.7.0.tgz",
+      "integrity": "sha512-7ippenjK3RoYWqLUGU3RUB10Ko8+/VooG2xAdFlrFOwX75Nx6GOrtnAqoj7c+1sv6x6qE+ttmLisMFAbpOuNBg==",
       "cpu": [
         "arm64"
       ],
@@ -1287,9 +1287,9 @@
       }
     },
     "node_modules/@openclaw/proc-safe-linux-arm64-musl": {
-      "version": "0.6.0",
-      "resolved": "https://registry.npmjs.org/@openclaw/proc-safe-linux-arm64-musl/-/proc-safe-linux-arm64-musl-0.6.0.tgz",
-      "integrity": "sha512-WVMlhEmT8h2PdtIPzIZec7Y6KhY3Kmd0dECCTf+oXeG1PaPCc4DrLQuBSgdDfk0qc/lEtXAC5gQMcY5TIaEPyg==",
+      "version": "0.7.0",
+      "resolved": "https://registry.npmjs.org/@openclaw/proc-safe-linux-arm64-musl/-/proc-safe-linux-arm64-musl-0.7.0.tgz",
+      "integrity": "sha512-ObpQ+G4PgjRSBF2rVqwAgv4DCDSIHqoc9mdXzQDvLSPdAai2yA20LVSbbuf9t+9E9QR1epnmualLi1t3sBwR1A==",
       "cpu": [
         "arm64"
       ],
@@ -1306,9 +1306,9 @@
       }
     },
     "node_modules/@openclaw/proc-safe-linux-x64-gnu": {
-      "version": "0.6.0",
-      "resolved": "https://registry.npmjs.org/@openclaw/proc-safe-linux-x64-gnu/-/proc-safe-linux-x64-gnu-0.6.0.tgz",
-      "integrity": "sha512-exhQwqyeUTrFQijsUkDVN+kAcyfhX6h3l9IicBc/vUpNGQ+Yn0VlXHBbjwrQWCSDjzldQBvL53XHI16ijDXixA==",
+      "version": "0.7.0",
+      "resolved": "https://registry.npmjs.org/@openclaw/proc-safe-linux-x64-gnu/-/proc-safe-linux-x64-gnu-0.7.0.tgz",
+      "integrity": "sha512-g98jRzX+0usIJ/37SzYFwnhuM0IEK0O9Z0G/j6s3Cea47oLD3rboHWBd4h8DhVhrPgaK6oMywDXw7Rp7fPI15A==",
       "cpu": [
         "x64"
       ],
@@ -1325,9 +1325,9 @@
       }
     },
     "node_modules/@openclaw/proc-safe-linux-x64-musl": {
-      "version": "0.6.0",
-      "resolved": "https://registry.npmjs.org/@openclaw/proc-safe-linux-x64-musl/-/proc-safe-linux-x64-musl-0.6.0.tgz",
-      "integrity": "sha512-bZcnPVZP7rG6yfoO6vcbtTpjhUn5LtXUXkLAkXCBcJr0qSQ6vG7sAsQRpiYB3JEhON+L+0OOUEUuxYH8+lJRcQ==",
+      "version": "0.7.0",
+      "resolved": "https://registry.npmjs.org/@openclaw/proc-safe-linux-x64-musl/-/proc-safe-linux-x64-musl-0.7.0.tgz",
+      "integrity": "sha512-oW42KiBPSSu5Ow1KBYMPYX2PUDml/IOuK6i0Ic+cyPQl5sl0Ab0Go84wkvuXHD1YA8zUiiFDkJtHtrkJFT0/Lw==",
       "cpu": [
         "x64"
       ],
@@ -1344,9 +1344,9 @@
       }
     },
     "node_modules/@openclaw/proc-safe-win32-arm64-msvc": {
-      "version": "0.6.0",
-      "resolved": "https://registry.npmjs.org/@openclaw/proc-safe-win32-arm64-msvc/-/proc-safe-win32-arm64-msvc-0.6.0.tgz",
-      "integrity": "sha512-2GMBTeTQusN/KKi2uDPrVFQDu9NAj40ZB16HmNbwB5R8MaxurjbjPlpUnXkwDhUq9GQuKBJ4wPnyouhOMdAsNw==",
+      "version": "0.7.0",
+      "resolved": "https://registry.npmjs.org/@openclaw/proc-safe-win32-arm64-msvc/-/proc-safe-win32-arm64-msvc-0.7.0.tgz",
+      "integrity": "sha512-8QvoxQP0m95prZATCLOwwaC6MoaC6zno8BLsJ78r7QcBI9TyVv145Vjw7pzLYAX+R7FvBS3GiUQapRr0s+R4ug==",
       "cpu": [
         "arm64"
       ],
@@ -1360,9 +1360,9 @@
       }
     },
     "node_modules/@openclaw/proc-safe-win32-x64-msvc": {
-      "version": "0.6.0",
-      "resolved": "https://registry.npmjs.org/@openclaw/proc-safe-win32-x64-msvc/-/proc-safe-win32-x64-msvc-0.6.0.tgz",
-      "integrity": "sha512-FAapRHqiC2h5GpFXIjRpmT08Qai3sCsm6GipOUeYaOLgb0wZ7yblxbiK4V1UMtWmbzODzGe6D6//1X6H7HVw9g==",
+      "version": "0.7.0",
+      "resolved": "https://registry.npmjs.org/@openclaw/proc-safe-win32-x64-msvc/-/proc-safe-win32-x64-msvc-0.7.0.tgz",
+      "integrity": "sha512-C5dW5frNQxILi7Jf6FkhS5OVUGdeXmyWjqQtQFZy2PZkgsHpZzSi1r2SEjnp9Ro/T9soNTANdxEdM9bL5napfQ==",
       "cpu": [
         "x64"
       ],
@@ -1732,9 +1732,9 @@
       }
     },
     "node_modules/@tokenizer/token": {
-      "version": "0.3.0",
-      "resolved": "https://registry.npmjs.org/@tokenizer/token/-/token-0.3.0.tgz",
-      "integrity": "sha512-OvjF+z51L3ov0OyAU0duzsYuvO01PH7x4t6DJx+guahgTnBHkhJdG7soQeTSFLWN3efnHyibZ4Z8l2EuWwJN3A==",
+      "version": "1.0.0",
+      "resolved": "https://registry.npmjs.org/@tokenizer/token/-/token-1.0.0.tgz",
+      "integrity": "sha512-Tjk9lFJpKHumVDx+AnOG4JZcdIiD2gbuJxDxaaS+5RJc3uM7vlxrH8UxTMehO1wg6JARkcohRqaECQ3vyw39gw==",
       "license": "MIT"
     },
     "node_modules/@trycua/cua-driver": {
@@ -2242,9 +2242,9 @@
       "license": "MIT"
     },
     "node_modules/brace-expansion": {
-      "version": "5.1.4",
-      "resolved": "https://registry.npmjs.org/brace-expansion/-/brace-expansion-5.1.4.tgz",
-      "integrity": "sha512-67xbBmHsLUybwUsV3GakzDq/IcaE7bdwqj3BVasf47RkxthHS8jWUTDVydoODGiIUJbsgqDlII9SAIA83YlfHQ==",
+      "version": "5.1.6",
+      "resolved": "https://registry.npmjs.org/brace-expansion/-/brace-expansion-5.1.6.tgz",
+      "integrity": "sha512-5lEFQ+l0ycwynRkc7f9Cny32Pe2tmBvE2G7qtlXR+bFo270j9N0v5pUDuJQDzbzFPwVjEEijs70FMeAnv4bsSw==",
       "license": "MIT",
       "dependencies": {
         "balanced-match": "^4.0.2"
@@ -5968,9 +5968,9 @@
       }
     },
     "node_modules/openclaw": {
-      "version": "2026.12.10",
-      "resolved": "https://registry.npmjs.org/openclaw/-/openclaw-2026.12.10.tgz",
-      "integrity": "sha512-oERunOShJYs4NPndCVGsui/QwZAKuDCgTC8UprOh4tC6Ifk9ZutMIqHVVHlEb8zyBKUyI+MZiyZdmE0V4WEliQ==",
+      "version": "2026.12.11",
+      "resolved": "https://registry.npmjs.org/openclaw/-/openclaw-2026.12.11.tgz",
+      "integrity": "sha512-YXjP6GQIrZ+P1uQixDLxyEdpmGZxaozN/wB6R66v/cLBuajKjdoMkXVJxyfXon+nFl07XJVH4PfR3YxQh/mG6g==",
       "bundleDependencies": [
         "@homebridge/ciao",
         "acorn",
@@ -5998,9 +5998,9 @@
         "@modelcontextprotocol/sdk": "1.32.2",
         "@modelcontextprotocol/server": "2.4.0",
         "@mozilla/readability": "0.6.0",
-        "@openclaw/ai": "2026.12.10",
+        "@openclaw/ai": "2026.12.11",
         "@openclaw/fs-safe": "0.28.2",
-        "@openclaw/proc-safe": "0.6.0",
+        "@openclaw/proc-safe": "0.7.0",
         "@openclaw/proxyline": "0.4.3",
         "@opentelemetry/semantic-conventions": "1.44.0",
         "@resvg/resvg-js": "2.6.2",
@@ -6104,16 +6104,16 @@
         "@openclaw/fs-safe-linux-x64-musl": "0.28.2",
         "@openclaw/fs-safe-win32-arm64-msvc": "0.28.2",
         "@openclaw/fs-safe-win32-x64-msvc": "0.28.2",
-        "@openclaw/proc-safe-darwin-arm64": "0.6.0",
-        "@openclaw/proc-safe-darwin-x64": "0.6.0",
-        "@openclaw/proc-safe-freebsd-arm64": "0.6.0",
-        "@openclaw/proc-safe-freebsd-x64": "0.6.0",
-        "@openclaw/proc-safe-linux-arm64-gnu": "0.6.0",
-        "@openclaw/proc-safe-linux-arm64-musl": "0.6.0",
-        "@openclaw/proc-safe-linux-x64-gnu": "0.6.0",
-        "@openclaw/proc-safe-linux-x64-musl": "0.6.0",
-        "@openclaw/proc-safe-win32-arm64-msvc": "0.6.0",
-        "@openclaw/proc-safe-win32-x64-msvc": "0.6.0",
+        "@openclaw/proc-safe-darwin-arm64": "0.7.0",
+        "@openclaw/proc-safe-darwin-x64": "0.7.0",
+        "@openclaw/proc-safe-freebsd-arm64": "0.7.0",
+        "@openclaw/proc-safe-freebsd-x64": "0.7.0",
+        "@openclaw/proc-safe-linux-arm64-gnu": "0.7.0",
+        "@openclaw/proc-safe-linux-arm64-musl": "0.7.0",
+        "@openclaw/proc-safe-linux-x64-gnu": "0.7.0",
+        "@openclaw/proc-safe-linux-x64-musl": "0.7.0",
+        "@openclaw/proc-safe-win32-arm64-msvc": "0.7.0",
+        "@openclaw/proc-safe-win32-x64-msvc": "0.7.0",
         "@resvg/resvg-js-android-arm-eabi": "2.6.2",
         "@resvg/resvg-js-android-arm64": "2.6.2",
         "@resvg/resvg-js-darwin-arm64": "2.6.2",
@@ -7062,12 +7062,12 @@
       }
     },
     "node_modules/strtok3": {
-      "version": "10.10.0",
-      "resolved": "https://registry.npmjs.org/strtok3/-/strtok3-10.10.0.tgz",
-      "integrity": "sha512-OgO1li98IWOP0AO6oktP2b1sNcH+1lkUtSLIK5SFwdQi6Uq3ULJ40u0wSUGk6vGyY7H+gGH+Tyeg1B73Zn+wOg==",
+      "version": "10.10.1",
+      "resolved": "https://registry.npmjs.org/strtok3/-/strtok3-10.10.1.tgz",
+      "integrity": "sha512-uuXU2KlNtsS0DzVX2XrWkinJexA8aKUORvf4h1sbejC8YB572RgXo5iwo3hK/io/dEp77eR2101wHZF3Tm2z9A==",
       "license": "MIT",
       "dependencies": {
-        "@tokenizer/token": "^0.3.0"
+        "@tokenizer/token": "^1.0.0"
       },
       "engines": {
         "node": ">=18"
@@ -7087,13 +7087,13 @@
       }
     },
     "node_modules/token-types": {
-      "version": "6.2.0",
-      "resolved": "https://registry.npmjs.org/token-types/-/token-types-6.2.0.tgz",
-      "integrity": "sha512-s9euYHM//T3loJtbNUYdbAzsMlvKBeRS+XCLFy+UGosMQH19Hwjap5k19i4PPAEJJBsVIpMpVTxl4fIqCuNfUg==",
+      "version": "6.2.1",
+      "resolved": "https://registry.npmjs.org/token-types/-/token-types-6.2.1.tgz",
+      "integrity": "sha512-FxXI5//am2o0yQYSKpBU+suNWz6sQOL4Mtx8joVCQ506nnf8V/S/l+9iSH2FwDLK4EyHHf0eVv6U3P6okpKWdw==",
       "license": "MIT",
       "dependencies": {
         "@borewit/text-codec": "^0.2.3",
-        "@tokenizer/token": "^0.3.0",
+        "@tokenizer/token": "^1.0.0",
         "ieee754": "^1.2.1"
       },
       "engines": {
