@@ -6,7 +6,7 @@
     "": {
       "name": "harness-tools",
       "dependencies": {
-        "openclaw": "2026.12.11"
+        "openclaw": "2026.12.12"
       }
     },
     "node_modules/@agentclientprotocol/sdk": {
@@ -949,9 +949,9 @@
       }
     },
     "node_modules/@openclaw/ai": {
-      "version": "2026.12.11",
-      "resolved": "https://registry.npmjs.org/@openclaw/ai/-/ai-2026.12.11.tgz",
-      "integrity": "sha512-MyYI9Lebpu5Spup+bYCsXoef0ZvQ7TeSPur7Vxa4Quf8sBlSo2ey4EUvqGYtKtjd//GguKWXxG4URzf+BuqKYg==",
+      "version": "2026.12.12",
+      "resolved": "https://registry.npmjs.org/@openclaw/ai/-/ai-2026.12.12.tgz",
+      "integrity": "sha512-GK8MJ/OcUZGipHi4kKr18wmrAMQHOLj8vqqEVwizmaujhlnhhwyYgrjPP4a2sfzUIHfbXrBLfox2cwttPJqdYg==",
       "license": "MIT",
       "dependencies": {
         "@anthropic-ai/sdk": "0.137.0",
@@ -5968,9 +5968,9 @@
       }
     },
     "node_modules/openclaw": {
-      "version": "2026.12.11",
-      "resolved": "https://registry.npmjs.org/openclaw/-/openclaw-2026.12.11.tgz",
-      "integrity": "sha512-YXjP6GQIrZ+P1uQixDLxyEdpmGZxaozN/wB6R66v/cLBuajKjdoMkXVJxyfXon+nFl07XJVH4PfR3YxQh/mG6g==",
+      "version": "2026.12.12",
+      "resolved": "https://registry.npmjs.org/openclaw/-/openclaw-2026.12.12.tgz",
+      "integrity": "sha512-fpkRbk1bUZhC4sZEOLn6um01Jvrp7rylwTLWS2FPFmOY6cV+R/uwB1r0AmwCgSS7sVGDoNJebOZheTJXJG4Qfg==",
       "bundleDependencies": [
         "@homebridge/ciao",
         "acorn",
@@ -5998,7 +5998,7 @@
         "@modelcontextprotocol/sdk": "1.32.2",
         "@modelcontextprotocol/server": "2.4.0",
         "@mozilla/readability": "0.6.0",
-        "@openclaw/ai": "2026.12.11",
+        "@openclaw/ai": "2026.12.12",
         "@openclaw/fs-safe": "0.28.2",
         "@openclaw/proc-safe": "0.7.0",
         "@openclaw/proxyline": "0.4.3",
