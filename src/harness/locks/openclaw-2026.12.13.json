@@ -6,7 +6,7 @@
     "": {
       "name": "harness-tools",
       "dependencies": {
-        "openclaw": "2026.12.12"
+        "openclaw": "2026.12.13"
       }
     },
     "node_modules/@agentclientprotocol/sdk": {
@@ -142,9 +142,9 @@
       }
     },
     "node_modules/@babel/template/node_modules/@babel/parser": {
-      "version": "8.1.8",
-      "resolved": "https://registry.npmjs.org/@babel/parser/-/parser-8.1.8.tgz",
-      "integrity": "sha512-vkFZwndN5f1M+pAPAYVqZo8G00Sc4UA3YnHfPbv5yKAgyPq6PwmDnX/W16/7cW3/p52EF1S6aoh+Ex8oSEGo3w==",
+      "version": "8.1.9",
+      "resolved": "https://registry.npmjs.org/@babel/parser/-/parser-8.1.9.tgz",
+      "integrity": "sha512-TzWdWYNtpmAFzJ/CVivK0FpOSUuh0DpYrPYFPp7jFv3TzNEmPJwLDtPXLx/4owCcQPQTdvIFJDRIl6Xpf5fmXw==",
       "license": "MIT",
       "dependencies": {
         "@babel/types": "^8.1.8"
@@ -949,9 +949,9 @@
       }
     },
     "node_modules/@openclaw/ai": {
-      "version": "2026.12.12",
-      "resolved": "https://registry.npmjs.org/@openclaw/ai/-/ai-2026.12.12.tgz",
-      "integrity": "sha512-GK8MJ/OcUZGipHi4kKr18wmrAMQHOLj8vqqEVwizmaujhlnhhwyYgrjPP4a2sfzUIHfbXrBLfox2cwttPJqdYg==",
+      "version": "2026.12.13",
+      "resolved": "https://registry.npmjs.org/@openclaw/ai/-/ai-2026.12.13.tgz",
+      "integrity": "sha512-r7v9EVdQGpMvvjDr9Nn0km8nBQL7TJrFCaJH+K58qaaF8detD3cqdr5A1V/bcab3x34tLzdvE47R/spzWUWDKw==",
       "license": "MIT",
       "dependencies": {
         "@anthropic-ai/sdk": "0.137.0",
@@ -3801,9 +3801,9 @@
       "license": "Apache-2.0"
     },
     "node_modules/lru-cache": {
-      "version": "11.6.0",
-      "resolved": "https://registry.npmjs.org/lru-cache/-/lru-cache-11.6.0.tgz",
-      "integrity": "sha512-YkzBl7mf6lJnQyG73hQg/cP4ScPVne3glI5MWlBRdHawpugolNHSQE6hQQ98JhSLldiMpC0JC38DUgZsKqXrDQ==",
+      "version": "11.6.3",
+      "resolved": "https://registry.npmjs.org/lru-cache/-/lru-cache-11.6.3.tgz",
+      "integrity": "sha512-bRx0MIfLd1NVOLmgnbTRw81pAj6UkXquFg2M3n6e2f8Bsw2C3Woh0gNMIgYdeZ8pbiPCEGAMBC1iy1FOjVLosg==",
       "license": "BlueOak-1.0.0",
       "engines": {
         "node": "20 || >=22"
@@ -5968,9 +5968,9 @@
       }
     },
     "node_modules/openclaw": {
-      "version": "2026.12.12",
-      "resolved": "https://registry.npmjs.org/openclaw/-/openclaw-2026.12.12.tgz",
-      "integrity": "sha512-fpkRbk1bUZhC4sZEOLn6um01Jvrp7rylwTLWS2FPFmOY6cV+R/uwB1r0AmwCgSS7sVGDoNJebOZheTJXJG4Qfg==",
+      "version": "2026.12.13",
+      "resolved": "https://registry.npmjs.org/openclaw/-/openclaw-2026.12.13.tgz",
+      "integrity": "sha512-VZ68nIhFMUZyaABdaCT4Th8ptJwcQEyoHiirrOnWn/wELty20HLeHTm/yQGm2wZJlxn+fzViNia4yfriLkSkaA==",
       "bundleDependencies": [
         "@homebridge/ciao",
         "acorn",
@@ -5998,7 +5998,7 @@
         "@modelcontextprotocol/sdk": "1.32.2",
         "@modelcontextprotocol/server": "2.4.0",
         "@mozilla/readability": "0.6.0",
-        "@openclaw/ai": "2026.12.12",
+        "@openclaw/ai": "2026.12.13",
         "@openclaw/fs-safe": "0.28.2",
         "@openclaw/proc-safe": "0.7.0",
         "@openclaw/proxyline": "0.4.3",
