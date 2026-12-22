@@ -132,7 +132,9 @@ export async function run({ stateDir, env = process.env }) {
   const total = { tools: 0, inputTokens: 0, outputTokens: 0, cost: 0, costKnown: false, errors: [] };
   const iterations = [];
   let last = null;
-  let loopResult = loop.maxIterations > 1 ? 'exhausted' : 'single';
+  // (`loop_until` is checked after the only turn of `max_iterations: 1` too)
+  const looping = loop.maxIterations > 1 || Boolean(loop.until);
+  let loopResult = looping ? 'exhausted' : 'single';
   let prompt = firstPrompt;
 
   try {
@@ -180,8 +182,8 @@ export async function run({ stateDir, env = process.env }) {
       total.errors.push(...acc.errors);
       const it = { n: i, status: result.status, tools: acc.tools, durationMs: result.durationMs };
       iterations.push(it);
-      if (result.status !== 'success') { loopResult = loop.maxIterations > 1 ? 'stopped' : 'single'; break; }
-      if (loop.maxIterations <= 1) break;
+      if (result.status !== 'success') { loopResult = looping ? 'stopped' : 'single'; break; }
+      if (!looping) break;
 
       let check = null;
       if (loop.until) {

@@ -13,7 +13,7 @@ import { readRegular } from '../../src/util.mjs';
 import { collect } from '../../src/contract.mjs';
 import { buildConfig as opencodeConfig } from '../../src/harness/opencode.mjs';
 import { fileURLToPath } from 'node:url';
-import { getAdapter, createAccumulator, permissionProfile, splitArgs } from '../../src/harness/index.mjs';
+import { getAdapter, createAccumulator, permissionProfile, splitArgs, HARNESS_IDS } from '../../src/harness/index.mjs';
 import { buildConfig as codexConfig, withUserToml } from '../../src/harness/codex.mjs';
 import { readInputs } from '../../src/inputs.mjs';
 import { toolList } from '../../src/harness/pi.mjs';
@@ -64,6 +64,9 @@ test('codex transient reconnect errors are warnings, turn.failed is the error', 
 
 test('permission profiles', () => {
   assert.deepEqual(permissionProfile('read-only'), { level: 'read-only', edit: false, bash: 'none', allowBash: [], web: false });
+  // allow_bash is for `edit`: a pattern such as `npm test*` runs code that can write anywhere
+  assert.deepEqual(permissionProfile('read-only', ['npm test*']), permissionProfile('read-only'));
+  assert.equal(permissionProfile('edit', ['npm test*']).bash, 'allowlist');
   assert.equal(permissionProfile('edit', ['npm test*']).bash, 'allowlist');
   assert.equal(permissionProfile('full').bash, 'all');
 });
@@ -226,6 +229,26 @@ test('modes are given back only to paths that are still plain files or directori
   const listed = [`600 ${file}`, `755 ${sub}`, `644 ${now}`, `644 ${path.join(dir, 'gone.txt')}`].join('\0') + '\0';
   const byMode = modesToRestore(listed);
   assert.deepEqual(Object.fromEntries([...byMode].map(([m, ps]) => [m, ps])), { 600: [file], 755: [sub] });
+});
+
+test('the executable bit stays as the agent left it when the modes are given back', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ha-modes-x-'));
+  // name: mode before the run → mode the run leaves (`a+rwX` first) → mode given back
+  const cases = {
+    'script.sh': [0o755, 0o777, '755'], // untouched
+    'plain.txt': [0o644, 0o666, '644'],
+    'private.sh': [0o700, 0o777, '700'],
+    'lost.sh': [0o755, 0o666, '644'], // chmod -x
+    'gained.sh': [0o644, 0o777, '755'], // chmod +x
+    'gained-private.sh': [0o600, 0o777, '700'],
+  };
+  const listed = Object.entries(cases).map(([name, [before, after]]) => {
+    fs.writeFileSync(path.join(dir, name), '');
+    fs.chmodSync(path.join(dir, name), after);
+    return `${before.toString(8)} ${path.join(dir, name)}\0`;
+  }).join('');
+  const back = Object.fromEntries([...modesToRestore(listed)].flatMap(([mode, files]) => files.map((f) => [path.basename(f), mode])));
+  assert.deepEqual(back, Object.fromEntries(Object.entries(cases).map(([name, [, , mode]]) => [name, mode])));
 });
 
 test('pi tool list keeps MCP tools', () => {
@@ -394,4 +417,19 @@ test('MCP header and env values are redacted from the configs kept in the report
 
 test('splitArgs honours quotes', () => {
   assert.deepEqual(splitArgs(`--a 1 --b "two words" --c ''`), ['--a', '1', '--b', 'two words', '--c', '']);
+});
+
+test('runner: a harness that exits 0 without an answer or a tool call did nothing: an error', async () => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'ha-runner-empty-'));
+  const run = (id, lines) => runHarness({ adapter: getAdapter(id), bin: process.execPath, args: ['-e', lines.map((l) => `console.log(${JSON.stringify(JSON.stringify(l))})`).join(';')], stdin: null, cwd: tmp, env: process.env, executionFile: path.join(tmp, `${id}.jsonl`), limits: { maxSteps: 50, timeoutMinutes: 1, budgetUsd: 0 }, log: () => {} });
+  for (const id of HARNESS_IDS) {
+    const r = await run(id, []);
+    assert.equal(r.status, 'error', id);
+    assert.match(r.acc.errors.at(-1), new RegExp(`^${id} exited with code 0, without an answer`));
+  }
+  // a turn that says nothing is not an answer either
+  assert.equal((await run('codex', [{ type: 'thread.started', thread_id: 't' }, { type: 'turn.completed', usage: { input_tokens: 1, output_tokens: 0 } }])).status, 'error');
+  assert.equal((await run('openclaw', [{ payloads: [], meta: {} }])).status, 'error');
+  // a run whose result is what its tools did is a success without a last message
+  assert.equal((await run('pi', [{ type: 'tool_execution_start', toolName: 'mcp__harness__submit_structured_output', args: {} }])).status, 'success');
 });

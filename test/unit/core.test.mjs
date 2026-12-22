@@ -16,7 +16,7 @@ import { branchNameFor, splitWorkflowChanges, splitInlineComments } from '../../
 import { buildPrompt } from '../../src/prompt.mjs';
 import { resolveStep } from '../mock-llm/server.mjs';
 import { prDiff } from '../../src/mcp/server.mjs';
-import { makeRepo, commitAll } from './helpers.mjs';
+import { makeRepo, commitAll, g } from './helpers.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const inputs = (over = {}) => readInputs(Object.fromEntries(Object.entries({ model: 'a/b', ...over }).map(([k, v]) => [`INPUT_${k.toUpperCase()}`, v])));
@@ -179,6 +179,27 @@ test('json schema: references, exclusive bounds, formats and the other keywords 
   // what is not validated is named, once, wherever it sits in the schema
   assert.deepEqual(uncheckedKeywords(tree), []);
   assert.deepEqual(uncheckedKeywords({ type: 'object', properties: { a: { format: 'hostname', contains: {} }, format: { type: 'string' } }, dependentRequired: { a: ['b'] }, items: { $ref: 'other.json#/x', unevaluatedProperties: false }, enum: [{ contains: 1 }] }).sort(), ['$ref: other.json#/x', 'contains', 'dependentRequired', 'format: hostname', 'unevaluatedProperties']);
+});
+
+test('json schema: dates that exist, equality whatever the key order, lengths in characters', () => {
+  const ok = (schema, value) => assert.deepEqual(validate(schema, value), [], JSON.stringify(value));
+  const bad = (schema, value) => assert.equal(validate(schema, value).length, 1, JSON.stringify(value));
+  for (const d of ['2024-02-29', '2000-02-29', '2026-12-31']) ok({ format: 'date' }, d);
+  for (const d of ['2026-02-29', '1900-02-29', '2026-04-31', '2026-00-10', '2026-01-00', '2026-1-1']) bad({ format: 'date' }, d);
+  for (const t of ['23:59:59Z', '00:00:00', '12:30:00.5+02:00', '23:59:60Z', '15:59:60-08:00']) ok({ format: 'time' }, t);
+  for (const t of ['25:79:80Z', '24:00:00Z', '12:60:00Z', '12:00:61Z', '12:00:60Z', '12:00:00+24:00']) bad({ format: 'time' }, t);
+  for (const t of ['2024-02-29T10:00:00Z', '2026-11-10t21:41:24.123+01:00', '2026-11-10 21:41:24z']) ok({ format: 'date-time' }, t);
+  for (const t of ['2026-02-29T10:00:00Z', '2026-02-28T25:00:00Z', '2026-02-28T10:00:00', '2026-02-28']) bad({ format: 'date-time' }, t);
+
+  bad({ uniqueItems: true }, [{ a: 1, b: { c: 2, d: 3 } }, { b: { d: 3, c: 2 }, a: 1 }]);
+  ok({ uniqueItems: true }, [{ a: 1, b: 2 }, { a: 2, b: 1 }, [1, 2], [2, 1], '1', 1]);
+  ok({ const: { a: 1, b: 2 } }, { b: 2, a: 1 });
+  ok({ enum: [{ a: 1, b: 2 }] }, { b: 2, a: 1 });
+
+  ok({ maxLength: 1, minLength: 1, pattern: '^.$' }, '\u{1F642}');
+  bad({ minLength: 2 }, '\u{1F642}');
+  ok({ pattern: '^[\\w\\-]+$' }, 'a-b');
+  ok({ pattern: '^a\\-b$' }, 'a-b'); // valid without the Unicode flag only
 });
 
 test('findings: an end line needs a start line', () => {
@@ -346,6 +367,28 @@ test('diff parsing: content that looks like a header, several files, deleted fil
   ], lines);
   assert.deepEqual(inside.map((c) => [c.path, c.line]), [['notes.md', 3], ['notes.md', 13]]);
   assert.deepEqual(outside.map((c) => c.body), ['between the hunks', 'deleted file']);
+});
+
+test('names git writes between quotes, or ends with a tab, are read as they are', () => {
+  // as `git diff` prints them, from a real repository
+  const { repo } = makeRepo();
+  const names = ['caf\u00e9.js', 'with space.js', 'q"uote.js', 'dir b/x.js', 'b/nested.js'];
+  for (const f of names) { fs.mkdirSync(path.dirname(path.join(repo, f)), { recursive: true }); fs.writeFileSync(path.join(repo, f), 'one\n'); }
+  fs.writeFileSync(path.join(repo, 'im age b.png'), Buffer.from([0, 1, 2]));
+  g(repo, 'add', '-A');
+  const diff = g(repo, 'diff', '--cached', 'HEAD');
+  assert.match(diff, /"b\/caf\\303\\251\.js"/); // (what makes the test worth something)
+  const lines = commentableLines(diff);
+  assert.deepEqual([...lines.keys()].sort(), [...names].sort());
+  assert.deepEqual([...lines.get('caf\u00e9.js')], [1]);
+  assert.equal(splitInlineComments([{ path: 'caf\u00e9.js', line: 1, body: 'x' }], lines).inside.length, 1);
+  for (const f of [...names, 'im age b.png']) assert.match(prDiff(diff, { path: f }), /^diff --git /, f);
+  // a rename without a change has no `+++` line
+  commitAll(repo, 'files');
+  g(repo, 'mv', 'caf\u00e9.js', 'th\u00e9.js');
+  g(repo, 'mv', 'b/nested.js', 'b/moved.js');
+  const renames = g(repo, 'diff', '--cached', '-M', 'HEAD');
+  for (const f of ['th\u00e9.js', 'b/moved.js']) assert.match(prDiff(renames, { path: f }), /^diff --git /, f);
 });
 
 test('workflow files are split from the rest of a commit', () => {

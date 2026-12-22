@@ -51,8 +51,9 @@ export function permissionProfile(tools, allowBash = []) {
   return {
     level: tools,
     edit: tools !== 'read-only',
-    bash: tools === 'full' ? 'all' : allowBash.length ? 'allowlist' : 'none',
-    allowBash,
+    // (never in read-only: a pattern such as `npm test*` runs code that can write anywhere)
+    bash: tools === 'full' ? 'all' : tools === 'edit' && allowBash.length ? 'allowlist' : 'none',
+    allowBash: tools === 'read-only' ? [] : allowBash,
     web: tools === 'full',
   };
 }

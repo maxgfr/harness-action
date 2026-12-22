@@ -194,6 +194,10 @@ inputs:
     description: 'When the agent itself fails (provider error, timeout, budget): `warn` (default, the job stays green) or `fail`.'
     required: false
     default: 'warn'
+  commit_on_agent_error:
+    description: 'Commit (and open the pull request, with `open_pr`) even when the run failed: harness error, limit reached, `loop_until` never passing, invalid structured output. By default the changes of a failed run are only saved as `changes.patch` in the report artifact.'
+    required: false
+    default: 'false'
   annotations:
     description: 'Emit findings as workflow annotations.'
     required: false

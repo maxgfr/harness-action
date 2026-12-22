@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { execFileSync } from 'node:child_process';
-import { sanitizedEnv } from './util.mjs';
+import { sanitizedEnv, diffPath } from './util.mjs';
 
 // (git never gets the action's inputs, the token among them, through its environment: a program
 // a repository's configuration names would inherit it)
@@ -109,22 +109,10 @@ function sha256(file) {
 }
 
 /**
- * What the working tree changes compared with the commit `base` (untracked files included), as
- * { additions, deletions, skipped, lfs, executable, modes, any, patch } (lists of paths).
- *   skipped    — cannot be committed through the API (symbolic links, nested repositories);
- *   lfs        — tracked by Git LFS: not committed either (see below);
- *   executable — files that end up without the executable bit they were given;
- *   modes      — only the mode changed: nothing to commit, since the API sets no mode.
- * Everything is in the patch.
- *
- * `base` is the commit the run started from, not the current HEAD: an agent that ran `git commit`
- * leaves a clean tree, and its work would otherwise be lost. The comparison goes through a
- * scratch index, so neither the index nor HEAD of the checkout is touched.
- *
- * Paths are relative to the repository root: pass `repoRoot(dir)` as `cwd` to read them back.
- * `gitDir`: compare through that git directory (`privateGitDir`) instead of the checkout's.
+ * git commands on a scratch index of the working tree `cwd`, which starts as the commit `base`
+ * with everything the tree holds now added to it. `use` gets the runner; the index goes afterwards.
  */
-export function treeChanges(cwd, base = 'HEAD', { gitDir = null } = {}) {
+function withTreeIndex(cwd, base, gitDir, use) {
   const gitArgs = gitDir ? ['--git-dir', gitDir, '--work-tree', cwd] : [];
   const tmpIndex = path.join(gitDir ?? git(['rev-parse', '--git-dir'], cwd).trim(), 'harness-index');
   // (no lazy fetch from a partial-clone remote: a missing object is an error, not a download)
@@ -135,23 +123,87 @@ export function treeChanges(cwd, base = 'HEAD', { gitDir = null } = {}) {
     run(['read-tree', base]);
     run(['add', '-A', '--', '.', ...ARTIFACT_PATHSPECS]);
     if (run(['ls-files', '--others', '--modified', '--deleted', '--exclude-standard', '-z', '--', OPENCLAW_SKILLS])) run(['add', '-A', '--', OPENCLAW_SKILLS]);
+    return use(run);
+  } finally {
+    fs.rmSync(env.GIT_INDEX_FILE, { force: true });
+  }
+}
+
+/**
+ * The working tree as it is now, as a tree object of `gitDir`. Taken before the agent runs, it
+ * tells its changes from what was already different from the commit: files an earlier step wrote,
+ * files a sparse checkout leaves out.
+ */
+export function snapshotTree(cwd, base, gitDir) {
+  // (`--missing-ok`: a partial clone does not hold every object the tree names)
+  return withTreeIndex(cwd, base, gitDir, (run) => run(['write-tree', '--missing-ok']).trim());
+}
+
+/** `git diff --raw -z` as [{ file, oldMode, newMode, oldObject, newObject, status }]. */
+function rawDiff(run, tree) {
+  // `:old-mode new-mode old-object new-object status` NUL path NUL …
+  const fields = run(['diff', '--cached', '--raw', '--no-abbrev', '-z', '--no-renames', ...NO_DIFF_PROGRAMS, tree]).split('\0');
+  const entries = [];
+  for (let i = 0; i + 1 < fields.length; i += 2) {
+    const [oldMode, newMode, oldObject, newObject, status] = fields[i].slice(1).split(' ');
+    entries.push({ file: fields[i + 1], oldMode, newMode, oldObject, newObject, status });
+  }
+  return entries;
+}
+
+const parents = (file) => { const out = []; for (let i = file.indexOf('/'); i > 0; i = file.indexOf('/', i + 1)) out.push(file.slice(0, i)); return out; };
+
+/**
+ * Puts back, in the scratch index, every path that differs from `base` but that the run did not
+ * touch (it is the same as in the tree `start`): what is left are the changes of the run.
+ */
+function dropUntouched(run, base, start) {
+  const touched = new Set(rawDiff(run, start).map((e) => e.file));
+  // A path cannot be put back where the run left a directory, or under a file it left: there,
+  // removing it is part of the change.
+  const taken = new Set([...touched].flatMap(parents));
+  const untouched = rawDiff(run, base).filter((e) => !touched.has(e.file) && !(e.status === 'D' && (taken.has(e.file) || parents(e.file).some((p) => touched.has(p)))));
+  if (!untouched.length) return;
+  // (an entry of mode 0 removes the path; removals first, so that nothing is in the way)
+  const lines = untouched.sort((a, b) => Number(b.status === 'A') - Number(a.status === 'A')).map((e) => (e.status === 'A' ? `0 ${'0'.repeat(e.oldObject.length)}\t${e.file}\0` : `${e.oldMode} ${e.oldObject}\t${e.file}\0`));
+  run(['update-index', '-z', '--index-info'], { input: lines.join(''), stdio: ['pipe', 'pipe', 'pipe'] });
+}
+
+/**
+ * What the working tree changes compared with the commit `base` (untracked files included), as
+ * { additions, deletions, skipped, lfs, executable, modes, any, patch } (lists of paths).
+ *   skipped    — cannot be committed through the API (symbolic links, nested repositories);
+ *   lfs        — tracked by Git LFS: not committed either (see below);
+ *   executable — files that end up without the executable bit they were given;
+ *   modes      — the mode changed and the API cannot record it: either nothing else did, or the
+ *                file is committed (it is in `additions` too) and keeps the bit it lost.
+ * Everything is in the patch.
+ *
+ * `base` is the commit the run started from, not the current HEAD: an agent that ran `git commit`
+ * leaves a clean tree, and its work would otherwise be lost. The comparison goes through a
+ * scratch index, so neither the index nor HEAD of the checkout is touched.
+ *
+ * Paths are relative to the repository root: pass `repoRoot(dir)` as `cwd` to read them back.
+ * `gitDir`: compare through that git directory (`privateGitDir`) instead of the checkout's.
+ * `start`: the tree the run started from (`snapshotTree`); what it did not change is left out.
+ */
+export function treeChanges(cwd, base = 'HEAD', { gitDir = null, start = null } = {}) {
+  return withTreeIndex(cwd, base, gitDir, (run) => {
+    if (start) dropUntouched(run, base, start);
     const additions = [];
     const deletions = [];
     const skipped = [];
     const executable = [];
     const modes = [];
-    // `-z --raw`: `:old-mode new-mode old-object new-object status` NUL path NUL …
-    const fields = run(['diff', '--cached', '--raw', '--no-abbrev', '-z', '--no-renames', ...NO_DIFF_PROGRAMS, base]).split('\0');
-    for (let i = 0; i + 1 < fields.length; i += 2) {
-      const file = fields[i + 1];
+    for (const { file, oldMode, newMode, oldObject, newObject, status } of rawDiff(run, base)) {
       if (isArtifact(file)) continue;
-      const [oldMode, newMode, oldObject, newObject, status] = fields[i].slice(1).split(' ');
       if (status === 'D') { deletions.push(file); continue; }
       const stat = lstat(path.join(cwd, file));
       if (!stat?.isFile()) { skipped.push(file); continue; }
       // (the API creates every new file as 100644, and an existing file keeps the mode it had)
       if (newMode === '100755' && oldMode !== '100755') executable.push(file);
       if (status === 'M' && oldObject === newObject) { modes.push(file); continue; }
+      if (oldMode === '100755' && newMode !== '100755') modes.push(file);
       additions.push(file);
     }
     // A file tracked by Git LFS must be committed as a pointer, with its content uploaded to the
@@ -169,18 +221,19 @@ export function treeChanges(cwd, base = 'HEAD', { gitDir = null } = {}) {
     const lfs = lfsAll.filter((f) => !unchanged.includes(f));
     const kept = additions.filter((f) => !lfsAll.includes(f));
     const any = kept.length + deletions.length + skipped.length + lfs.length + modes.length > 0;
-    return { additions: kept, deletions, skipped, lfs, executable: executable.filter((f) => !lfsAll.includes(f)), modes, any, patch: any ? run(['diff', '--cached', '--binary', ...NO_DIFF_PROGRAMS, base]) : '' };
-  } finally {
-    fs.rmSync(env.GIT_INDEX_FILE, { force: true });
-  }
+    return { additions: kept, deletions, skipped, lfs, executable: executable.filter((f) => !lfsAll.includes(f)), modes: modes.filter((f) => !lfsAll.includes(f)), any, patch: any ? run(['diff', '--cached', '--binary', ...NO_DIFF_PROGRAMS, base]) : '' };
+  });
 }
 
 // ---------------------------------------------------------------------------------------------
 // Credentials. actions/checkout persists the job token in the local git config (or, in newer
-// versions, in a file pulled in with includeIf). The agent must not be able to read it, so it is
-// removed for the run and re-created afterwards with the action's own token.
+// versions, in a file pulled in with includeIf), as an HTTP header. The agent must not be able to
+// read it, so every `extraheader` is taken out for the run and put back afterwards: the
+// Authorization header of the GitHub server with the action's own token, any other header (of
+// another host, or without credentials) as it was. Nothing else in those files is touched.
 // ---------------------------------------------------------------------------------------------
-const HEADER_KEY_RE = /^http\.(.+)\.extraheader$/i;
+const HEADER_KEY_RE = /^http\.(?:(.+)\.)?extraheader$/i;
+const INCLUDE_KEY_RE = /^include(?:if\..*)?\.path$/i;
 
 /**
  * The configuration file of the repository and of every submodule under its git directory
@@ -208,43 +261,115 @@ export function configFiles(cwd) {
   return [...new Set(files)];
 }
 
-export function stripCredentials(cwd) {
-  const removed = { headers: [], includes: [] };
-  for (const config of configFiles(cwd)) {
-    const cfg = (args) => tryGit(['config', '--file', config, ...args], cwd);
-    for (const key of new Set((cfg(['--list', '--name-only']) ?? '').split('\n').filter(Boolean))) {
-      if (HEADER_KEY_RE.test(key)) {
-        removed.headers.push({ file: config, key: key.toLowerCase() });
-        cfg(['--unset-all', key]);
-      } else if (/^includeif\..*\.path$/i.test(key)) {
-        for (const p of (cfg(['--get-all', key]) ?? '').split('\n').filter(Boolean)) {
-          const file = path.isAbsolute(p) ? p : path.join(path.dirname(config), p);
-          let text = '';
-          try { text = fs.readFileSync(file, 'utf8'); } catch {}
-          if (/extraheader/i.test(text)) {
-            removed.includes.push({ key, file });
-            fs.writeFileSync(file, '# credentials removed by harness-action for the agent run\n');
-          }
-        }
-      }
+/** The files of `configFiles` and, recursively, the ones they include. */
+function configFilesWithIncludes(cwd) {
+  const files = configFiles(cwd).map((file) => ({ file, included: false }));
+  const seen = new Set(files.map((f) => f.file));
+  for (const { file } of files) { // (the list grows while it is read)
+    for (const line of (tryGit(['config', '--file', file, '--null', '--get-regexp', '^include(if\\..*)?\\.path$'], cwd) ?? '').split('\0')) {
+      const at = line.indexOf('\n'); // `key LF value NUL`
+      if (at < 0 || !INCLUDE_KEY_RE.test(line.slice(0, at))) continue;
+      const value = line.slice(at + 1).replace(/^~(?=\/)/, process.env.HOME ?? '~');
+      const target = path.resolve(path.dirname(file), value);
+      if (seen.has(target) || !fs.existsSync(target)) continue;
+      seen.add(target);
+      files.push({ file: target, included: true });
     }
   }
+  return files;
+}
+
+// The original values wait for Publish in a file the agent can read: encrypted with a key made
+// from the GitHub token, which Prepare and Publish hold and the agent does not.
+const sealKey = (token, salt) => Buffer.from(crypto.hkdfSync('sha256', token, salt, 'harness-action git headers', 32));
+
+function seal(data, token) {
+  const salt = crypto.randomBytes(16);
+  const iv = crypto.randomBytes(12);
+  const cipher = crypto.createCipheriv('aes-256-gcm', sealKey(token, salt), iv);
+  const text = Buffer.concat([cipher.update(JSON.stringify(data), 'utf8'), cipher.final()]);
+  return [salt, iv, cipher.getAuthTag(), text].map((b) => b.toString('base64')).join('.');
+}
+
+function unseal(sealed, token) {
+  try {
+    const [salt, iv, tag, text] = sealed.split('.').map((s) => Buffer.from(s, 'base64'));
+    const decipher = crypto.createDecipheriv('aes-256-gcm', sealKey(token, salt), iv);
+    decipher.setAuthTag(tag);
+    return JSON.parse(Buffer.concat([decipher.update(text), decipher.final()]).toString('utf8'));
+  } catch { return null; }
+}
+
+/**
+ * Takes every HTTP header out of the checkout's git configuration. `token`: the GitHub token, to
+ * keep the values for `restoreCredentials` (without it, only the GitHub credentials come back).
+ * @returns {{ headers: { file, key }[], includes: { file, key }[], sealed: string }}
+ */
+export function stripCredentials(cwd, { token = '' } = {}) {
+  const removed = { headers: [], includes: [], sealed: '' };
+  const values = { headers: [], includes: [] };
+  for (const { file, included } of configFilesWithIncludes(cwd)) {
+    const cfg = (args) => tryGit(['config', '--file', file, ...args], cwd);
+    for (const key of new Set((cfg(['--null', '--list', '--name-only']) ?? '').split('\0'))) {
+      if (!HEADER_KEY_RE.test(key)) continue;
+      const list = included ? 'includes' : 'headers';
+      const original = (cfg(['--null', '--get-all', key]) ?? '').split('\0').slice(0, -1);
+      if (cfg(['--unset-all', key]) === null) {
+        // (a read-only directory…: the agent must not run next to the token)
+        restoreValues(removed, values, (_key, value) => value);
+        throw new Error(`cannot remove the git credentials from ${file} for the agent run: is the file writable?`);
+      }
+      values[list].push(original);
+      removed[list].push({ file, key });
+    }
+  }
+  if (token) removed.sealed = seal(values, token);
   return removed;
 }
 
-export function restoreCredentials(cwd, removed, token, serverUrl = 'https://github.com') {
-  if (!removed || !token) return;
-  const value = `AUTHORIZATION: basic ${Buffer.from(`x-access-token:${token}`).toString('base64')}`;
-  // The agent had the checkout: a config file it replaced with a link would make the token land
-  // wherever the link points. Only regular files get it back.
-  const regular = (file) => { try { return fs.lstatSync(file).isFile(); } catch { return false; } };
-  for (const { file, key } of removed.headers ?? []) if (regular(file)) tryGit(['config', '--file', file, key, value], cwd);
-  for (const { file } of removed.includes ?? []) {
-    if (fs.existsSync(file) && !regular(file)) continue;
-    // (readable by the job's user only: nothing else on the machine needs the token)
-    fs.writeFileSync(file, `[http "${serverUrl.replace(/\/$/, '')}/"]\n\textraheader = ${value}\n`, { mode: 0o600 });
-    fs.chmodSync(file, 0o600);
+/** A value, or the name of a subsection, as a git configuration file writes it between quotes. */
+const quoted = (s) => `"${s.replace(/[\\"]/g, '\\$&').replace(/\n/g, '\\n')}"`;
+
+/** Adds the headers back to their files. `valueFor(key, original)`: what to write, or null. Returns the files it could not write. */
+function restoreValues(removed, values, valueFor, onToken = () => {}) {
+  const failed = [];
+  for (const list of ['headers', 'includes']) {
+    (removed[list] ?? []).forEach(({ file, key }, i) => {
+      const url = HEADER_KEY_RE.exec(key)?.[1];
+      const lines = (values?.[list]?.[i] ?? [undefined]).map((v) => valueFor(key, v)).filter((v) => v !== null).map((v) => `\textraheader = ${quoted(v)}\n`);
+      if (!lines.length) return;
+      // The agent had the checkout: a config file it replaced with a link would make the token
+      // land wherever the link points. Only regular files get it back (and an included file that
+      // is gone, like the one actions/checkout keeps, is written again).
+      const st = lstat(file);
+      if (st ? !st.isFile() : list === 'headers' || !fs.existsSync(path.dirname(file))) return;
+      const { O_WRONLY, O_APPEND, O_CREAT, O_NOFOLLOW } = fs.constants;
+      let fd = null;
+      try {
+        fd = fs.openSync(file, O_WRONLY | O_APPEND | O_CREAT | O_NOFOLLOW, 0o600);
+        if (list === 'includes') onToken(fd, lines);
+        const end = st?.size ? fs.readFileSync(file).at(-1) : 0x0a;
+        fs.writeSync(fd, `${end === 0x0a ? '' : '\n'}[http${url === undefined ? '' : ` ${quoted(url)}`}]\n${lines.join('')}`);
+      } catch { failed.push(file); } finally { if (fd !== null) fs.closeSync(fd); }
+    });
   }
+  return failed;
+}
+
+/** Returns the files that could not be given their headers back. */
+export function restoreCredentials(cwd, removed, token, serverUrl = 'https://github.com') {
+  if (!removed || !token) return [];
+  const value = `AUTHORIZATION: basic ${Buffer.from(`x-access-token:${token}`).toString('base64')}`;
+  const origin = (url) => { try { return new URL(url).origin; } catch { return null; } };
+  // (the token never goes to a header sent to another host)
+  const atServer = (key) => { const url = HEADER_KEY_RE.exec(key)?.[1]; return url !== undefined && origin(url) === origin(serverUrl); };
+  return restoreValues(removed, removed.sealed ? unseal(removed.sealed, token) : null, (key, original) => {
+    if (original !== undefined && !(atServer(key) && /^\s*authorization\s*:/i.test(original))) return original;
+    return atServer(key) ? value : null;
+  }, (fd, lines) => {
+    // (readable by the job's user only: nothing else on the machine needs the token)
+    if (lines.some((l) => l.includes(value))) fs.fchmodSync(fd, 0o600);
+  });
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -293,6 +418,19 @@ export async function createBranch({ github, owner, repo, branch, sha }) {
   await github.post(`/repos/${owner}/${repo}/git/refs`, { ref: `refs/heads/${branch}`, sha });
 }
 
+const REPOSITORY_ID = 'query($owner: String!, $repo: String!) { repository(owner: $owner, name: $repo) { id } }';
+const UPDATE_REFS = 'mutation($input: UpdateRefsInput!) { updateRefs(input: $input) { clientMutationId } }';
+
+/**
+ * Deletes a branch only if it still points to `sha`; throws otherwise. GitHub does both in one
+ * operation, so a commit somebody pushes in the meantime is never deleted with the branch (the
+ * REST endpoint deletes whatever the branch has become).
+ */
+export async function deleteBranchAt({ github, owner, repo, branch, sha }) {
+  const { repository } = await github.graphql(REPOSITORY_ID, { owner, repo });
+  await github.graphql(UPDATE_REFS, { input: { repositoryId: repository.id, refUpdates: [{ name: `refs/heads/${branch}`, beforeOid: sha, afterOid: '0'.repeat(40) }] } });
+}
+
 // ---------------------------------------------------------------------------------------------
 // Unified diff → commentable lines (RIGHT side) per file.
 // ---------------------------------------------------------------------------------------------
@@ -315,8 +453,7 @@ export function commentableLines(diff) {
       continue;
     }
     if (raw.startsWith('+++ ')) {
-      const p = raw.slice(4).replace(/^b\//, '');
-      current = p === '/dev/null' ? null : p;
+      current = diffPath(raw.slice(4));
       if (current && !files.has(current)) files.set(current, new Set());
       continue;
     }

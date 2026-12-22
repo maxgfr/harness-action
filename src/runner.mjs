@@ -138,6 +138,9 @@ export function runHarness({ adapter, bin, args, stdin, cwd, env, executionFile,
       const benignExit = exitCode !== 0 && !signal && !killedReason && adapter.streaming && finishedTurn && !acc.errors.length;
       if (benignExit) emit({ t: 'warning', message: `${exitDetail} after finishing its turn; the result is kept` });
       else if (exitCode !== 0 && !acc.errors.length && !killedReason) emit({ t: 'error', message: exitDetail });
+      // Nothing at all came out of it: no answer and no tool call is not a finished task. (Tool
+      // calls without a last message are: the result may be what they did.)
+      else if (exitCode === 0 && !acc.finalText && !acc.tools && !acc.errors.length && !killedReason) emit({ t: 'error', message: `${exitDetail}, without an answer or a tool call` });
       // A provider error the harness recovered from (a retry that produced an answer) is not fatal.
       const fatalError = lastErrorIndex > lastTextIndex;
       let status = 'success';

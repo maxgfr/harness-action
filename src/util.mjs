@@ -60,6 +60,38 @@ export function truncate(s, n) {
   return s.length > n ? `${s.slice(0, n)}… (${s.length - n} more chars)` : s;
 }
 
+/** A name as git prints it: between quotes, with C escapes for bytes that are not plain ASCII. */
+export function unquoteName(name) {
+  if (!/^".*"$/.test(name)) return name;
+  const plain = { a: 7, b: 8, t: 9, n: 10, v: 11, f: 12, r: 13, '"': 34, '\\': 92 };
+  const bytes = [];
+  for (const [part, octal, letter] of name.slice(1, -1).matchAll(/\\([0-3][0-7]{2})|\\(.)|[^\\]+/gs)) {
+    if (octal) bytes.push(Buffer.from([Number.parseInt(octal, 8)]));
+    else if (letter) bytes.push(plain[letter] === undefined ? Buffer.from(letter) : Buffer.from([plain[letter]]));
+    else bytes.push(Buffer.from(part));
+  }
+  return Buffer.concat(bytes).toString('utf8');
+}
+
+/**
+ * The path in a `--- ` / `+++ ` line of a git diff (what follows those four characters), without
+ * its `a/` or `b/` prefix; null for /dev/null.
+ */
+export function diffPath(text) {
+  const name = unquoteName(text.replace(/\r?$/, '').replace(/\t$/, '')); // (git ends a name with spaces with a tab)
+  return name === '/dev/null' ? null : name.replace(/^[ab]\//, '');
+}
+
+/** The paths of a `diff --git ` line (what follows it), when both sides have the same name. */
+export function diffHeaderPath(text) {
+  const quotedName = /^("(?:[^"\\]|\\.)*") ("(?:[^"\\]|\\.)*")$/.exec(text);
+  if (quotedName) return diffPath(quotedName[2]);
+  // `a/NAME b/NAME`: a name may hold ` b/` itself, so it is cut in the middle
+  const half = (text.length - 1) / 2;
+  const [left, right] = [text.slice(0, half), text.slice(half + 1)];
+  return Number.isInteger(half) && diffPath(left) === diffPath(right) ? diffPath(right) : null;
+}
+
 /** Variables the agent (and third-party install scripts) must never see. */
 const SECRET_ENV = /^(INPUT_.*|GITHUB_TOKEN|GH_TOKEN|GITHUB_PAT|ACTIONS_RUNTIME_TOKEN|ACTIONS_ID_TOKEN_REQUEST_TOKEN|ACTIONS_ID_TOKEN_REQUEST_URL|ACTIONS_RESULTS_URL|ACTIONS_CACHE_URL|ACTIONS_RUNTIME_URL|GITHUB_OUTPUT|GITHUB_ENV|GITHUB_PATH|GITHUB_STATE|GITHUB_STEP_SUMMARY|HARNESS_INPUTS)$/;
 

@@ -105,6 +105,7 @@ export function readInputs(env = process.env, { files = true } = {}) {
     // reporting
     failOn: failOn ? oneOf('fail_on', failOn, SEVERITIES) : '',
     onAgentError: oneOf('on_agent_error', getInput('on_agent_error', o) || 'warn', ['warn', 'fail']),
+    commitOnAgentError: getBool('commit_on_agent_error', false, o),
     annotations: getBool('annotations', true, o),
     sarif: getBool('sarif', false, o),
     displayReport: getBool('display_report', false, o),

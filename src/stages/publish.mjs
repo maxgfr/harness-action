@@ -6,7 +6,7 @@ import * as core from '../core/action.mjs';
 import { readInputs, sessionCachePrefix, sessionArtifactName } from '../inputs.mjs';
 import { createClient } from '../github/api.mjs';
 import { collect, failsGate, validate } from '../contract.mjs';
-import { treeChanges, restoreCredentials, commitViaApi, createBranch, commentableLines, isRepo, repoRoot } from '../git.mjs';
+import { treeChanges, restoreCredentials, commitViaApi, createBranch, deleteBranchAt, commentableLines, isRepo, repoRoot } from '../git.mjs';
 import { finalBody, summaryMarkdown, transcriptMarkdown, toSarif } from '../publish/render.mjs';
 import { truncate, readRegular } from '../util.mjs';
 import { stripTriggers } from '../modes.mjs';
@@ -35,7 +35,11 @@ export function branchNameFor({ template, prefix, ctx, now = new Date() }) {
   return name.replace(/[^A-Za-z0-9._/-]+/g, '-').replace(/\/{2,}/g, '/').replace(/^[-/]+|[-/.]+$/g, '');
 }
 
-export async function commitChanges({ github, inputs, context, workDir, reportDir }) {
+/**
+ * Commits what the run changed. `failed`: the run did not succeed, so its changes are only saved
+ * in changes.patch (`withheld` says how many files that is).
+ */
+export async function commitChanges({ github, inputs, context, workDir, reportDir, failed = false }) {
   const { ctx, commitMode, pr } = context;
   // The root and the git directory Prepare recorded, not what the checkout's `.git` says now:
   // the agent may have rewritten it (`core.worktree`, a partial-clone remote, hooks…).
@@ -45,14 +49,18 @@ export async function commitChanges({ github, inputs, context, workDir, reportDi
   const root = context.repoRoot ?? repoRoot(workDir);
   // Compared with the commit the run started from: an agent that committed locally (it is told
   // not to) still gets its work published.
-  const changes = treeChanges(root, context.baseHead || 'HEAD', { gitDir: context.gitDir ?? null });
+  // And with the tree it started from: what an earlier step left there is not the agent's.
+  if (context.startTree === '') throw new Error('the state of the working tree before the run is not known (see the Prepare step), so the changes of the agent cannot be told apart');
+  const changes = treeChanges(root, context.baseHead || 'HEAD', { gitDir: context.gitDir ?? null, start: context.startTree ?? null });
   if (!changes.any) return { branch: null };
   fs.writeFileSync(path.join(reportDir, 'changes.patch'), changes.patch);
   core.info(`Working tree: ${changes.additions.length} file(s) added/modified, ${changes.deletions.length} deleted.`);
+  const count = new Set([...changes.additions, ...changes.deletions, ...changes.skipped, ...changes.lfs, ...changes.modes]).size;
   if (commitMode === 'none') {
-    core.notice(`The agent changed ${changes.additions.length + changes.deletions.length + changes.skipped.length + changes.lfs.length} file(s); commit_mode is none, so they are only saved as changes.patch in the artifact.`);
+    core.notice(`The agent changed ${count} file(s); commit_mode is none, so they are only saved as changes.patch in the artifact.`);
     return { branch: null, patch: true };
   }
+  if (failed) return { branch: null, patch: true, withheld: count };
   const { skipped, lfs, executable, modes } = changes;
   if (skipped.length) core.warning(`Not committed (${skipped.length}): ${skipped.join(', ')}. Symbolic links and nested repositories cannot be committed through the API; they are in changes.patch.`);
   if (lfs.length) core.warning(`Not committed (${lfs.length}): ${lfs.join(', ')}. These files are tracked by Git LFS; the API would commit their content instead of an LFS pointer. They are in changes.patch.`);
@@ -99,8 +107,9 @@ export async function commitChanges({ github, inputs, context, workDir, reportDi
       core.warning(`Left ${workflows.length} workflow file(s) out of the commit: ${workflows.join(', ')}. The job token cannot change .github/workflows; they are in changes.patch. Pass a GitHub App token with the "workflows" permission as github_token to commit them.`);
     }
   } catch (err) {
-    // Never leave behind an empty branch the action just created.
-    if (created) await github.request('DELETE', `/repos/${ctx.owner}/${ctx.repo}/git/refs/heads/${branch}`).catch(() => {});
+    // Never leave behind an empty branch the action just created, and never delete one that got
+    // a commit since: somebody else's, or this one if GitHub made it without answering.
+    if (created) await deleteBranchAt({ github, owner: ctx.owner, repo: ctx.repo, branch, sha: context.baseHead }).catch((e) => core.warning(`The branch ${branch}, created for this commit, was not deleted (${e.message}): it may hold work that is not this run's. Delete it if it does not.`));
     throw err;
   }
   core.info(`Committed ${commit.oid.slice(0, 7)} to ${branch} (signed by GitHub).`);
@@ -112,7 +121,7 @@ export async function commitChanges({ github, inputs, context, workDir, reportDi
   const prUrl = (created || continued) && !ctx.isPR
     ? `${repoUrl}/compare/${encodeURIComponent(baseBranch)}...${encodeURIComponent(branch)}?quick_pull=1&title=${encodeURIComponent(truncate(ctx.title || headline, 120))}&body=${encodeURIComponent(`${ctx.number ? `Closes #${ctx.number}\n\n` : ''}Generated by ${context.harness} (${context.model}) — ${ctx.runUrl}`)}`
     : null;
-  return { branch: { name: branch, created, url: `${repoUrl}/tree/${encodeURIComponent(branch)}`, commitUrl: commit.url, prUrl, sha: commit.oid, base: baseBranch, headline, leftOut, skipped, lfs, executable } };
+  return { branch: { name: branch, created, url: `${repoUrl}/tree/${encodeURIComponent(branch)}`, commitUrl: commit.url, prUrl, sha: commit.oid, base: baseBranch, headline, leftOut, skipped, lfs, executable, modes } };
 }
 
 const WORKFLOW_FILE = /^\.github\/workflows\//;
@@ -177,6 +186,33 @@ async function postReview({ github, context, inline, stateDir }) {
   }
 }
 
+/**
+ * Did the run do what was asked? `errors` says why not, for the reader; `failed` is what the
+ * `conclusion` output reports.
+ */
+export function judgeRun({ run, structured, schema, harness }) {
+  const errors = [];
+  const status = run?.status ?? 'error';
+  if (!run) errors.push('The harness did not run (the run step failed before writing its result).');
+  else if (status !== 'success') errors.push(run.killedReason || run.errors?.at(-1) || `${harness} ${status}`);
+  // loop mode: done means the completion check passed or, without one, that the agent declared
+  // the task complete. Running out of iterations is not done.
+  const loopFailed = Boolean(run && status === 'success' && (run.loopUntil ? run.loopResult !== 'passed' : run.loopResult === 'exhausted'));
+  if (loopFailed) {
+    errors.push(run.loopUntil
+      ? `The completion check \`${run.loopUntil}\` still fails after ${run.iterations?.length ?? 0} iteration(s) (max_iterations).`
+      : `The agent did not call task_complete within ${run.iterations?.length ?? 0} iteration(s) (max_iterations): the task is not declared done.`);
+  }
+  // structured output
+  let structuredErrors = [];
+  if (schema) {
+    if (!structured) structuredErrors = ['the agent did not call submit_structured_output'];
+    else structuredErrors = validate(schema, structured);
+    if (structuredErrors.length) errors.push(`Structured output invalid: ${structuredErrors.slice(0, 5).join('; ')}`);
+  }
+  return { status, errors, structuredErrors, failed: status !== 'success' || loopFailed || structuredErrors.length > 0 };
+}
+
 export async function publish({ env = process.env, stateDir }) {
   // Inputs given as a file path are not read again: those files sit in the working tree the
   // agent just had. The schema is the one prepare parsed.
@@ -210,39 +246,23 @@ export async function publish({ env = process.env, stateDir }) {
 
   // git first. This is the only place where git runs in the checkout the agent worked in, and
   // the checkout credentials come back only once that is over.
+  const { findings, inline, progress, structured } = collect(stateDir);
+  const { status, errors, structuredErrors, failed } = judgeRun({ run, structured, schema, harness: inputs.harness });
   let branch = null;
+  let withheld = 0;
   let commitError = null;
   try {
-    ({ branch } = await commitChanges({ github, inputs, context, workDir, reportDir }));
+    ({ branch, withheld = 0 } = await commitChanges({ github, inputs, context, workDir, reportDir, failed: failed && !inputs.commitOnAgentError }));
   } catch (err) {
     commitError = err;
   } finally {
-    if (context.removedCredentials && agentGone) restoreCredentials(workDir, context.removedCredentials, inputs.githubToken, ctx.serverUrl);
+    if (context.removedCredentials && agentGone) {
+      const lost = restoreCredentials(workDir, context.removedCredentials, inputs.githubToken, ctx.serverUrl);
+      if (lost.length) core.warning(`The checkout credentials could not be put back in ${lost.join(', ')}.`);
+    }
   }
 
-  const status = run?.status ?? 'error';
-  const { findings, inline, progress, structured } = collect(stateDir);
-  const errors = [];
-  if (!run) errors.push('The harness did not run (the run step failed before writing its result).');
-  else if (status !== 'success') errors.push(run.killedReason || run.errors?.at(-1) || `${inputs.harness} ${status}`);
-  // loop mode: the completion check must have passed
-  // loop mode: done means the completion check passed or, without one, that the agent declared
-  // the task complete. Running out of iterations is not done.
-  const loopFailed = Boolean(run && status === 'success' && (run.loopUntil ? run.loopResult !== 'passed' : run.loopResult === 'exhausted'));
-  if (loopFailed) {
-    errors.push(run.loopUntil
-      ? `The completion check \`${run.loopUntil}\` still fails after ${run.iterations?.length ?? 0} iteration(s) (max_iterations).`
-      : `The agent did not call task_complete within ${run.iterations?.length ?? 0} iteration(s) (max_iterations): the task is not declared done.`);
-  }
-
-  // structured output
-  let structuredErrors = [];
-  if (schema) {
-    if (!structured) structuredErrors = ['the agent did not call submit_structured_output'];
-    else structuredErrors = validate(schema, structured);
-    if (structuredErrors.length) errors.push(`Structured output invalid: ${structuredErrors.slice(0, 5).join('; ')}`);
-  }
-
+  if (withheld) errors.push(`${withheld} changed file(s) not committed, because the run failed: they are in changes.patch (report artifact). \`commit_on_agent_error: true\` commits them anyway.`);
   if (commitError) {
     errors.push(`Could not commit the changes: ${commitError.message}`);
     core.warning(`Could not commit the changes: ${commitError.message}`);
@@ -349,7 +369,7 @@ export async function publish({ env = process.env, stateDir }) {
 
   // outputs
   // (changes that could not be committed are a failed run too: they reached nobody)
-  const agentFailed = status !== 'success' || structuredErrors.length > 0 || loopFailed || Boolean(commitError);
+  const agentFailed = failed || Boolean(commitError);
   set('conclusion', agentFailed ? 'failure' : 'success');
   set('pr_number', pull ? String(pull.number) : '');
   set('pr_url', pull?.url ?? '');

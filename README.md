@@ -161,7 +161,7 @@ with:
   max_iterations: '5'         # default 5 with loop_until
 ```
 
-After each turn, the action runs `loop_until`. If it fails, the agent is re-prompted **in the same session** with the command's output, until it passes or `max_iterations` is reached. The run fails if it never passes, subject to `on_agent_error`. Without `loop_until`, `max_iterations: N` keeps the agent going until it calls the `task_complete` tool. `max_steps`, `timeout_minutes` and `budget_usd` cover the whole loop.
+After each turn, the action runs `loop_until`. If it fails, the agent is re-prompted **in the same session** with the command's output, until it passes or `max_iterations` is reached. The run fails if it never passes, subject to `on_agent_error`, and its changes are not committed (see [Failed runs](#failed-runs)). Without `loop_until`, `max_iterations: N` keeps the agent going until it calls the `task_complete` tool. `max_steps`, `timeout_minutes` and `budget_usd` cover the whole loop.
 
 ### A prompt that comes back as a pull request
 
@@ -253,18 +253,27 @@ All inputs and their defaults are in [`action.yml`](action.yml). The main ones:
 | `open_pr` | `false` | open a pull request with the changes and the reply |
 | `skills` / `skill` | — | skill sources (one per line) / the skill to use |
 | `tools` | `auto` | `read-only`, `edit`, `full` (`auto`: tag → edit, automation → read-only) |
-| `allow_bash` | — | shell commands allowed at `edit` |
+| `allow_bash` | — | shell commands allowed at `edit` (ignored in a read-only run, a question included) |
 | `trigger_phrase` · `label_trigger` · `assignee_trigger` | `@harness` · `harness` · — | tag mode triggers (`trigger_phrase`: several, comma or newline separated) |
 | `commit_mode` | `auto` | `auto`, `pr-branch`, `new-branch`, `none` |
 | `use_sticky_comment` · `track_progress` · `post_comment` | `false` | comment behaviour |
 | `allowed_bots` · `allowed_non_write_users` | — | who may trigger (default: users with write access) |
 | `json_schema` | — | validated `structured_output` |
 | `fail_on` · `on_agent_error` | — · `warn` | gates |
+| `commit_on_agent_error` | `false` | commit (and open the pull request) even when the run failed |
 | `max_steps` · `timeout_minutes` · `budget_usd` | `200` · `30` · — | limits of an unattended run |
 | `harness_args` · `harness_config` · `mcp_config` | — | escape hatches |
 | `sandbox` | `auto` | run the agent as its own system user when it can run code (`on`, `off`); see [Security](docs/security.md) |
 
 **Outputs:** `conclusion`, `mode`, `structured_output`, `findings_count`, `branch_name`, `pr_number`, `pr_url`, `session_id`, `resumed`, `iterations`, `cost_usd`, `execution_file`, `report_dir`.
+
+### Failed runs
+
+A run fails when the harness stops on an error or says nothing at all, when a limit is reached, when `loop_until` never passes, or when the structured output does not match `json_schema`. Its changes are then not committed and no pull request is opened: they are saved as `changes.patch` in the report artifact, and the reply says so. `commit_on_agent_error: true` publishes them anyway. `on_agent_error` only decides whether the job turns red.
+
+### What counts as a change
+
+Only what the run changed is committed or saved in `changes.patch`. Files that an earlier step of the job left in the working tree, or that a sparse checkout leaves out, are not part of it unless the agent changes them too (such a file is then published whole, earlier edits included).
 
 ## Coming from claude-code-action
 

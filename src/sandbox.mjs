@@ -175,6 +175,7 @@ export function dropLinks(dir) {
  * What to give back, from the list `setupSandbox` recorded: mode → paths. Only a path that is
  * still a plain file or directory is kept: one that is gone, or is now something else (a link),
  * is left alone, since chmod given a link on its command line acts on what the link points to.
+ * The executable bit stays as the agent left it.
  */
 export function modesToRestore(listed) {
   const byMode = new Map();
@@ -186,8 +187,17 @@ export function modesToRestore(listed) {
     let st = null;
     try { st = fs.lstatSync(p); } catch {}
     if (!st || !(st.isFile() || st.isDirectory())) continue;
-    if (!byMode.has(mode)) byMode.set(mode, []);
-    byMode.get(mode).push(p);
+    let back = mode;
+    if (st.isFile()) {
+      // `chmod a+rwX` made a file executable for all if it was for anyone. A bit that is not what
+      // that left is the agent's: giving the old mode back would erase its change before Publish
+      // sees it.
+      const was = Number.parseInt(mode, 8);
+      const executable = Boolean(st.mode & 0o100);
+      if (executable !== Boolean(was & 0o111)) back = (executable ? was | ((was & 0o444) >> 2) : was & ~0o111).toString(8);
+    }
+    if (!byMode.has(back)) byMode.set(back, []);
+    byMode.get(back).push(p);
   }
   return byMode;
 }

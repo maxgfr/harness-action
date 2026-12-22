@@ -5,7 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { commitChanges } from '../../src/stages/publish.mjs';
 import crypto from 'node:crypto';
-import { commitViaApi, stripCredentials, restoreCredentials, privateGitDir, snapshotGit, restoreGit, treeChanges } from '../../src/git.mjs';
+import { commitViaApi, stripCredentials, restoreCredentials, privateGitDir, snapshotGit, restoreGit, treeChanges, snapshotTree } from '../../src/git.mjs';
 import { finalBody } from '../../src/publish/render.mjs';
 import { inputs, g, commitAll, makeRepo, runPublish } from './helpers.mjs';
 
@@ -345,4 +345,125 @@ test('an unchanged tree commits nothing', async () => {
   assert.equal(branch, null);
   assert.equal(github.calls.commits.length, 0);
   assert.equal(patch, '');
+});
+
+/** GitHub's side of a commit, on a real bare repository. `beforeCommit` runs just before the commit is made. */
+function gitHubOn(remote, { beforeCommit = () => {}, commitError = null } = {}) {
+  const ref = (name) => g(remote, 'rev-parse', '--verify', '-q', name);
+  return {
+    post: async (_p, body) => { g(remote, 'update-ref', body.ref, body.sha); return {}; },
+    get: async () => { throw new Error('not expected'); },
+    request: async (method, p) => { if (method === 'DELETE') g(remote, 'update-ref', '-d', p.replace(/^.*\/git\/refs\//, 'refs/')); return null; }, // whatever it points to, like the REST endpoint
+    graphql: async (query, { input }) => {
+      if (/^query/.test(query)) return { repository: { id: 'R_1' } };
+      if (/updateRefs/.test(query)) {
+        assert.equal(input.repositoryId, 'R_1');
+        for (const u of input.refUpdates) {
+          assert.match(u.afterOid, /^0{40}$/);
+          g(remote, 'update-ref', '-d', u.name, u.beforeOid); // git refuses when it points elsewhere
+        }
+        return { updateRefs: {} };
+      }
+      const name = `refs/heads/${input.branch.branchName}`;
+      beforeCommit(name);
+      if (commitError) throw Object.assign(new Error(commitError), { status: 200 });
+      if (ref(name) !== input.expectedHeadOid) throw Object.assign(new Error('GraphQL: Expected branch to point to another commit'), { status: 200 });
+      throw new Error('not expected');
+    },
+  };
+}
+
+test('cleaning up after a failed commit never deletes a branch somebody else moved', async () => {
+  const { tmp, repo, base } = makeRepo();
+  const remote = path.join(tmp, 'remote.git');
+  g(tmp, 'clone', '-q', '--bare', repo, remote);
+  const branches = () => g(remote, 'for-each-ref', '--format=%(refname) %(objectname)', 'refs/heads/harness/').split('\n').filter(Boolean);
+  fs.writeFileSync(path.join(repo, 'x.txt'), 'x\n');
+
+  // another writer pushes to the new branch before the commit is made
+  let theirs = '';
+  const race = gitHubOn(remote, { beforeCommit: (name) => { theirs = g(remote, 'commit-tree', `${base}^{tree}`, '-p', base, '-m', 'their work'); g(remote, 'update-ref', name, theirs); } });
+  await assert.rejects(commit(repo, base, { github: race }), /Expected branch/);
+  assert.equal(branches().length, 1);
+  assert.equal(branches()[0].split(' ')[1], theirs);
+  g(remote, 'update-ref', '-d', branches()[0].split(' ')[0]);
+
+  // nobody touched it: the empty branch goes
+  await assert.rejects(commit(repo, base, { github: gitHubOn(remote, { commitError: 'GraphQL: refused' }) }), /refused/);
+  assert.deepEqual(branches(), []);
+});
+
+test('changes since a snapshot: untouched differences are left out, a path in the way is not put back', () => {
+  const { tmp, repo } = makeRepo();
+  for (const f of ['one.txt', 'two.txt', 'dir/inner.txt', 'deleted.txt']) { fs.mkdirSync(path.dirname(path.join(repo, f)), { recursive: true }); fs.writeFileSync(path.join(repo, f), `${f}\n`); }
+  const base = commitAll(repo, 'files');
+  const gitDir = privateGitDir(repo, path.join(tmp, 'private'));
+  const names = (start) => { const c = treeChanges(repo, base, { gitDir, start }); return { additions: c.additions.sort(), deletions: c.deletions.sort(), modes: c.modes }; };
+  // before the run: one.txt became a directory, dir/ is gone, so is deleted.txt
+  fs.rmSync(path.join(repo, 'one.txt'));
+  fs.mkdirSync(path.join(repo, 'one.txt'));
+  fs.writeFileSync(path.join(repo, 'one.txt', 'earlier.txt'), 'e\n');
+  fs.rmSync(path.join(repo, 'dir'), { recursive: true });
+  fs.rmSync(path.join(repo, 'deleted.txt'));
+  const start = snapshotTree(repo, base, gitDir);
+  assert.deepEqual(names(start), { additions: [], deletions: [], modes: [] });
+  // the run: a file in the directory, a file where the other directory was, one written back as it was
+  fs.writeFileSync(path.join(repo, 'one.txt', 'new.txt'), 'n\n');
+  fs.writeFileSync(path.join(repo, 'dir'), 'a file now\n');
+  fs.writeFileSync(path.join(repo, 'deleted.txt'), 'deleted.txt\n');
+  assert.deepEqual(names(start), { additions: ['dir', 'one.txt/new.txt'], deletions: ['dir/inner.txt', 'one.txt'], modes: [] });
+  // without a snapshot, everything that differs from the commit
+  assert.ok(names(null).additions.includes('one.txt/earlier.txt'));
+});
+
+test('an edited script that lost its executable bit is committed, and the loss reported', async () => {
+  const { repo } = makeRepo();
+  fs.writeFileSync(path.join(repo, 'run.sh'), '#!/bin/sh\n', { mode: 0o755 });
+  const base = commitAll(repo, 'script');
+  fs.writeFileSync(path.join(repo, 'run.sh'), '#!/bin/sh\necho edited\n');
+  fs.chmodSync(path.join(repo, 'run.sh'), 0o644);
+  const { branch, github } = await commit(repo, base);
+  assert.deepEqual(github.calls.commits[0].fileChanges.additions.map((a) => a.path), ['run.sh']);
+  assert.deepEqual(branch.modes, ['run.sh']);
+  assert.match(finalBody({ harness: 'pi', model: 'm', runUrl: 'u', status: 'success', finalText: 'ok', branch }), /Mode change not committed[^\n]*`run\.sh`/);
+});
+
+test('only the HTTP headers leave a git configuration, and they come back as they were', () => {
+  const { tmp, repo } = makeRepo();
+  const included = path.join(tmp, 'job.config');
+  const nested = path.join(tmp, 'nested.config');
+  const auth = 'AUTHORIZATION: basic c2VjcmV0';
+  fs.writeFileSync(included, `# kept\n[diff]\n\talgorithm = histogram\n[http "https://github.com/"]\n\textraHeader = "X-Project: demo \\"1\\""\n\textraheader = ${auth}\n\tsslVerify = true\n[include]\n\tpath = nested.config\n`, { mode: 0o644 });
+  fs.writeFileSync(nested, `[http "https://Git.example.com/Team/"]\n\textraheader = Authorization: Bearer b3RoZXI\n[http]\n\textraheader = X-Everywhere: yes`, { mode: 0o644 });
+  g(repo, 'config', `includeIf.gitdir:${repo}/.git.path`, included);
+  const headers = (file, url) => g(repo, 'config', '--file', file, '--get-all', `http.${url}.extraheader`).split('\n');
+
+  const removed = stripCredentials(repo, { token: 'ghs_newtoken' });
+  const during = fs.readFileSync(included, 'utf8') + fs.readFileSync(nested, 'utf8');
+  assert.doesNotMatch(during, /c2VjcmV0|b3RoZXI|extraheader/i);
+  assert.match(during, /# kept[\s\S]*algorithm = histogram[\s\S]*sslVerify = true/);
+  // what waits for Publish says nothing to the agent
+  assert.doesNotMatch(JSON.stringify(removed), /c2VjcmV0|b3RoZXI|X-Project|newtoken/);
+
+  restoreCredentials(repo, JSON.parse(JSON.stringify(removed)), 'ghs_newtoken');
+  assert.equal(g(repo, 'config', 'diff.algorithm'), 'histogram');
+  assert.deepEqual(headers(included, 'https://github.com/'), ['X-Project: demo "1"', `AUTHORIZATION: basic ${Buffer.from('x-access-token:ghs_newtoken').toString('base64')}`]);
+  assert.equal(g(repo, 'config', '--file', included, 'http.https://github.com/.sslVerify'), 'true');
+  // the token of the job is for GitHub only
+  assert.deepEqual(headers(nested, 'https://Git.example.com/Team/'), ['Authorization: Bearer b3RoZXI']);
+  assert.equal(g(repo, 'config', '--file', nested, 'http.extraheader'), 'X-Everywhere: yes');
+  assert.equal(fs.statSync(included).mode & 0o777, 0o600); // it holds the token now
+  assert.equal(fs.statSync(nested).mode & 0o777, 0o644);
+
+  // again and again: nothing piles up
+  const before = fs.readFileSync(included, 'utf8');
+  restoreCredentials(repo, stripCredentials(repo, { token: 'ghs_newtoken' }), 'ghs_newtoken');
+  assert.equal(fs.readFileSync(included, 'utf8'), before);
+
+  // a link the agent left in place of the file, dangling or not, receives nothing
+  const again = stripCredentials(repo, { token: 'ghs_newtoken' });
+  fs.rmSync(included);
+  fs.symlinkSync(path.join(tmp, 'elsewhere'), included);
+  restoreCredentials(repo, again, 'ghs_newtoken');
+  assert.ok(!fs.existsSync(path.join(tmp, 'elsewhere')));
 });

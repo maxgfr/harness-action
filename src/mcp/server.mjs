@@ -8,6 +8,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { validate } from '../contract.mjs';
+import { diffPath, diffHeaderPath, unquoteName } from '../util.mjs';
 
 const STATE = process.env.HARNESS_STATE ?? '';
 const outbox = () => path.join(STATE, 'outbox.jsonl');
@@ -30,8 +31,11 @@ function diffSections(diff) {
   const sections = [];
   for (const text of diff.split(/^(?=diff --git )/m)) {
     if (!text.startsWith('diff --git ')) continue;
-    const name = /^\+\+\+ b\/(.+)$/m.exec(text)?.[1] ?? /^--- a\/(.+)$/m.exec(text)?.[1] ?? /^diff --git a\/(.+?) b\//.exec(text)?.[1] ?? '?';
-    sections.push({ file: name.trim(), text });
+    const header = text.split(/^@@ /m, 1)[0];
+    const line = (re, read = diffPath) => { const m = re.exec(header); return m ? read(m[1]) : null; };
+    // (no `---` / `+++` lines for a binary file, a rename or a change of mode)
+    const name = line(/^\+\+\+ (.+)$/m) ?? line(/^--- (.+)$/m) ?? line(/^(?:rename|copy) to (.+)$/m, unquoteName) ?? diffHeaderPath(/^diff --git (.+)$/m.exec(header)?.[1] ?? '') ?? '?';
+    sections.push({ file: name, text });
   }
   return sections;
 }

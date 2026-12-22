@@ -8,7 +8,7 @@ Each adapter translates the same portable settings (`model`, `tools`, `allow_bas
 | command | `opencode run --format json --auto` (through its background service) | `codex exec --json -` (prompt on stdin) | `pi --mode json --session-dir …` | `openclaw agent --local --session-id <id> --json --message …` |
 | config | `~/.config/opencode/opencode.json` in the isolated home (`providers`, ordered `permissions`, `mcp.servers`) | private `CODEX_HOME/config.toml` | private `PI_CODING_AGENT_DIR` | `~/.openclaw/openclaw.json` in the isolated home |
 | `read-only` | `edit`/`shell`/`webfetch`/`websearch` denied | `sandbox_mode = read-only` | `--tools read,grep,find,ls,mcp__*` | `tools.deny`: write, edit, apply_patch, exec, process, web tools |
-| `edit` | `edit` allowed, `shell` per `allow_bash` pattern | `workspace-write`, network off | `+ edit,write` (+ `bash` if `allow_bash`) | + write/edit tools (+ `exec` if `allow_bash`) |
+| `edit` (`allow_bash` applies here only) | `edit` allowed, `shell` per `allow_bash` pattern | `workspace-write`, network off | `+ edit,write` (+ `bash` if `allow_bash`) | + write/edit tools (+ `exec` if `allow_bash`) |
 | `full` | everything allowed (questions denied) | `danger-full-access` | `+ bash` | `tools.exec.mode: full` + web tools |
 | skills | `~/.agents/skills` + the repo's `.opencode`/`.claude`/`.agents` | `~/.agents/skills` + repo `.agents/skills` | `~/.agents/skills` + repo `.agents`/`.pi` | `skills.load.extraDirs: [~/.agents/skills]` |
 | MCP tool names | `harness_<tool>` | `harness.<tool>` (namespace) | `mcp__harness__<tool>` | `harness__<tool>` |

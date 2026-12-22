@@ -12,7 +12,7 @@ import { resolveHarness, permissionProfile, MCP_SERVER, splitArgs } from '../har
 import { resolveEndpoint } from '../harness/providers.mjs';
 import { installSkills, repositorySkillNames } from '../skills.mjs';
 import { buildPrompt, buildFollowupPrompt } from '../prompt.mjs';
-import { git, isRepo, headSha, stripCredentials, restoreCredentials, repoRoot, privateGitDir, snapshotGit } from '../git.mjs';
+import { git, isRepo, headSha, stripCredentials, restoreCredentials, repoRoot, privateGitDir, snapshotTree, snapshotGit } from '../git.mjs';
 import { sandboxDecision, setupSandbox, isInside } from '../sandbox.mjs';
 import { fileURLToPath } from 'node:url';
 
@@ -214,6 +214,7 @@ export async function prepare({ env = process.env, stateDir, toolsDir }) {
   const loop = intent === 'ask' && tools === 'read-only' ? { maxIterations: 1, until: '' } : loopSettings(inputs);
   core.info(`Intent: ${intent === 'ask' ? 'answer (read-only, recommendations)' : 'act'} · tools: ${tools}.`);
   const perms = permissionProfile(tools, inputs.allowBash);
+  if (inputs.allowBash.length && perms.bash === 'none') core.info('allow_bash is ignored: this run is read-only.');
   // (decided now: `sandbox: on` on a runner that cannot must fail before anything is posted)
   const isolation = sandboxDecision({ mode: inputs.sandbox, perms, loopUntil: loop.until });
   if (isolation.warn) core.warning(`The agent can run commands, but it runs as the job's own user: ${isolation.reason}. See docs/security.md.`);
@@ -413,11 +414,22 @@ export async function prepare({ env = process.env, stateDir, toolsDir }) {
     // The root of the checkout, decided now, while its git configuration is the one the job
     // started with: Publish uses this one, never what the agent's `.git` would say then.
     const root = repoOk ? repoRoot(workDir) : workDir;
-    removedCredentials = repoOk ? stripCredentials(workDir) : null;
+    removedCredentials = repoOk ? stripCredentials(workDir, { token: inputs.githubToken }) : null;
     credentialsRoot = workDir;
     // Publish compares the working tree through a git directory of its own (the checkout's
     // `.git` is the agent's to write).
     const gitDir = repoOk ? privateGitDir(root, path.join(stateDir, 'git')) : null;
+    // … with the commit, and with the tree as it is now: what is already different from the
+    // commit (files an earlier step wrote, files a sparse checkout leaves out) is not the
+    // agent's work. ('' = not known: Publish then commits nothing.)
+    const baseHead = repoOk ? headSha(workDir) : '';
+    let startTree = null;
+    if (gitDir) {
+      try { startTree = snapshotTree(root, baseHead || 'HEAD', gitDir); } catch (err) {
+        startTree = '';
+        core.warning(`The working tree could not be recorded before the run: changes of the agent will not be published. (${truncate(String(err.stderr || err.message).trim(), 300)})`);
+      }
+    }
 
     // --- the agent's own user -------------------------------------------------------------------
     let sandbox = null;
@@ -475,7 +487,8 @@ export async function prepare({ env = process.env, stateDir, toolsDir }) {
       pr,
       ctx: { eventName: ctx.eventName, action: ctx.action, owner: ctx.owner, repo: ctx.repo, number: ctx.number, isPR: Boolean(pr), actor: ctx.actor, actorId: ctx.payload.sender?.id ?? null, runUrl: ctx.runUrl, serverUrl: ctx.serverUrl, sha: ctx.sha, defaultBranch: ctx.defaultBranch, title: ctx.entity?.title ?? '' },
       request: modeInfo.mode === 'tag' ? modeInfo.triggerText : inputs.prompt,
-      baseHead: repoOk ? headSha(workDir) : '',
+      baseHead,
+      startTree,
       branchName: repoOk ? (git(['rev-parse', '--abbrev-ref', 'HEAD'], workDir).trim()) : '',
       removedCredentials,
       repoRoot: root,
