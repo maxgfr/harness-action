@@ -102,7 +102,9 @@ jobs:
           skills: your-org/audit-skills
           prompt: Audit the repository and summarise the risks.
           json_schema: '{"type":"object","required":["risk"],"properties":{"risk":{"enum":["low","medium","high"]},"notes":{"type":"string"}}}'
-      - run: echo '${{ steps.audit.outputs.structured_output }}' | jq .
+      # through the environment: the agent wrote this value, so it must not become part of the script
+      - run: jq . <<< "$AUDIT"
+        env: { AUDIT: '${{ steps.audit.outputs.structured_output }}' }
 ```
 
 ### Reusable workflows
