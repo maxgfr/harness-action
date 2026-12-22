@@ -110,10 +110,11 @@ function sha256(file) {
 
 /**
  * What the working tree changes compared with the commit `base` (untracked files included), as
- * { additions, deletions, skipped, lfs, executable, any, patch } (lists of paths).
+ * { additions, deletions, skipped, lfs, executable, modes, any, patch } (lists of paths).
  *   skipped    — cannot be committed through the API (symbolic links, nested repositories);
  *   lfs        — tracked by Git LFS: not committed either (see below);
- *   executable — new files committed without their executable bit.
+ *   executable — files that end up without the executable bit they were given;
+ *   modes      — only the mode changed: nothing to commit, since the API sets no mode.
  * Everything is in the patch.
  *
  * `base` is the commit the run started from, not the current HEAD: an agent that ran `git commit`
@@ -138,17 +139,20 @@ export function treeChanges(cwd, base = 'HEAD', { gitDir = null } = {}) {
     const deletions = [];
     const skipped = [];
     const executable = [];
-    // `-z --name-status`: status NUL path NUL …
-    const fields = run(['diff', '--cached', '--name-status', '-z', '--no-renames', ...NO_DIFF_PROGRAMS, base]).split('\0');
+    const modes = [];
+    // `-z --raw`: `:old-mode new-mode old-object new-object status` NUL path NUL …
+    const fields = run(['diff', '--cached', '--raw', '--no-abbrev', '-z', '--no-renames', ...NO_DIFF_PROGRAMS, base]).split('\0');
     for (let i = 0; i + 1 < fields.length; i += 2) {
       const file = fields[i + 1];
       if (isArtifact(file)) continue;
-      if (fields[i] === 'D') { deletions.push(file); continue; }
+      const [oldMode, newMode, oldObject, newObject, status] = fields[i].slice(1).split(' ');
+      if (status === 'D') { deletions.push(file); continue; }
       const stat = lstat(path.join(cwd, file));
       if (!stat?.isFile()) { skipped.push(file); continue; }
+      // (the API creates every new file as 100644, and an existing file keeps the mode it had)
+      if (newMode === '100755' && oldMode !== '100755') executable.push(file);
+      if (status === 'M' && oldObject === newObject) { modes.push(file); continue; }
       additions.push(file);
-      // (the API creates every new file as 100644)
-      if (fields[i] === 'A' && stat.mode & 0o111) executable.push(file);
     }
     // A file tracked by Git LFS must be committed as a pointer, with its content uploaded to the
     // LFS store. The API would commit the content itself into the repository: left out instead.
@@ -164,8 +168,8 @@ export function treeChanges(cwd, base = 'HEAD', { gitDir = null } = {}) {
     if (unchanged.length) run(['reset', '-q', base, '--', ...unchanged]);
     const lfs = lfsAll.filter((f) => !unchanged.includes(f));
     const kept = additions.filter((f) => !lfsAll.includes(f));
-    const any = kept.length + deletions.length + skipped.length + lfs.length > 0;
-    return { additions: kept, deletions, skipped, lfs, executable: executable.filter((f) => !lfsAll.includes(f)), any, patch: any ? run(['diff', '--cached', '--binary', ...NO_DIFF_PROGRAMS, base]) : '' };
+    const any = kept.length + deletions.length + skipped.length + lfs.length + modes.length > 0;
+    return { additions: kept, deletions, skipped, lfs, executable: executable.filter((f) => !lfsAll.includes(f)), modes, any, patch: any ? run(['diff', '--cached', '--binary', ...NO_DIFF_PROGRAMS, base]) : '' };
   } finally {
     fs.rmSync(env.GIT_INDEX_FILE, { force: true });
   }

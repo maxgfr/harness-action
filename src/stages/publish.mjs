@@ -53,10 +53,11 @@ export async function commitChanges({ github, inputs, context, workDir, reportDi
     core.notice(`The agent changed ${changes.additions.length + changes.deletions.length + changes.skipped.length + changes.lfs.length} file(s); commit_mode is none, so they are only saved as changes.patch in the artifact.`);
     return { branch: null, patch: true };
   }
-  const { skipped, lfs, executable } = changes;
+  const { skipped, lfs, executable, modes } = changes;
   if (skipped.length) core.warning(`Not committed (${skipped.length}): ${skipped.join(', ')}. Symbolic links and nested repositories cannot be committed through the API; they are in changes.patch.`);
   if (lfs.length) core.warning(`Not committed (${lfs.length}): ${lfs.join(', ')}. These files are tracked by Git LFS; the API would commit their content instead of an LFS pointer. They are in changes.patch.`);
-  if (executable.length) core.warning(`Committed without the executable bit (${executable.length}): ${executable.join(', ')}. The API creates every new file as 100644; restore it with \`git update-index --chmod=+x\`.`);
+  if (executable.length) core.warning(`Committed without the executable bit (${executable.length}): ${executable.join(', ')}. The API sets no file mode; restore it with \`git update-index --chmod=+x\`.`);
+  if (modes.length) core.warning(`Mode change not committed (${modes.length}): ${modes.join(', ')}. The API sets no file mode; it is in changes.patch.`);
   if (!changes.additions.length && !changes.deletions.length) return { branch: null, patch: true };
   const request = stripTriggers(String(context.request || ''), inputs.triggerPhrases).replace(/\s+/g, ' ').trim();
   const headline = truncate(`${context.harness}: ${request || 'apply changes'}`, 72).replace(/… \(.*$/, '…');

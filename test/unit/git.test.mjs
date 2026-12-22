@@ -192,6 +192,26 @@ test('what the API cannot commit faithfully is left out or flagged: LFS files, t
   assert.match(reply, /without the executable bit[^\n]*`run\.sh`/);
 });
 
+test('a change of mode alone is not a commit: the API cannot make it, so it is flagged and kept in the patch', async () => {
+  const { repo } = makeRepo();
+  fs.writeFileSync(path.join(repo, 'run.sh'), '#!/bin/sh\n');
+  fs.writeFileSync(path.join(repo, 'edited.sh'), '#!/bin/sh\n');
+  fs.writeFileSync(path.join(repo, 'plain.sh'), '#!/bin/sh\n', { mode: 0o755 });
+  const base = commitAll(repo, 'scripts');
+  fs.chmodSync(path.join(repo, 'run.sh'), 0o755);
+  let done = await commit(repo, base);
+  assert.equal(done.github.calls.commits.length, 0); // it would be an empty commit
+  assert.equal(done.branch, null);
+  assert.match(done.patch, /old mode 100644\nnew mode 100755/);
+  fs.writeFileSync(path.join(repo, 'edited.sh'), '#!/bin/sh\necho hi\n');
+  fs.chmodSync(path.join(repo, 'edited.sh'), 0o755);
+  fs.chmodSync(path.join(repo, 'plain.sh'), 0o644);
+  done = await commit(repo, base);
+  assert.deepEqual(done.github.calls.commits[0].fileChanges.additions.map((a) => a.path), ['edited.sh']);
+  assert.deepEqual(done.branch.executable.sort(), ['edited.sh', 'run.sh']);
+  assert.deepEqual(treeChanges(repo, base).modes.sort(), ['plain.sh', 'run.sh']);
+});
+
 test('.openclaw/skills is part of the repository, the rest of .openclaw is harness state', async () => {
   const { repo, base } = makeRepo();
   fs.mkdirSync(path.join(repo, '.openclaw', 'skills', 'lint'), { recursive: true });
