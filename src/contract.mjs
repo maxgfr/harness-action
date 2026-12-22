@@ -141,16 +141,17 @@ export function validate(schema, value, at = '$', root = schema, refs = new Set(
   }
   if (typeOf(value) === 'object') {
     const keys = Object.keys(value);
-    for (const req of schema.required ?? []) if (!(req in value)) errors.push(`${at}: missing required property "${req}"`);
+    for (const req of schema.required ?? []) if (!Object.hasOwn(value, req)) errors.push(`${at}: missing required property "${req}"`);
     if (schema.minProperties !== undefined && keys.length < schema.minProperties) errors.push(`${at}: fewer than ${schema.minProperties} properties`);
     if (schema.maxProperties !== undefined && keys.length > schema.maxProperties) errors.push(`${at}: more than ${schema.maxProperties} properties`);
     const props = schema.properties ?? {};
     const patterns = Object.entries(schema.patternProperties ?? {}).map(([p, s]) => { try { return [new RegExp(p), s]; } catch { return null; } }).filter(Boolean);
     for (const [k, v] of Object.entries(value)) {
       const matched = patterns.filter(([re]) => re.test(k));
-      if (k in props) errors.push(...sub(props[k], v, `${at}.${k}`));
+      const declared = Object.hasOwn(props, k);
+      if (declared) errors.push(...sub(props[k], v, `${at}.${k}`));
       for (const [, s] of matched) errors.push(...sub(s, v, `${at}.${k}`));
-      if (k in props || matched.length) continue;
+      if (declared || matched.length) continue;
       if (schema.additionalProperties === false) errors.push(`${at}: unexpected property "${k}"`);
       else if (typeof schema.additionalProperties === 'object') errors.push(...sub(schema.additionalProperties, v, `${at}.${k}`));
     }

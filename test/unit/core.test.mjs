@@ -166,6 +166,9 @@ test('json schema: references, exclusive bounds, formats and the other keywords 
   // objects
   bad({ minProperties: 1 }, {}, /fewer than 1 properties/);
   bad({ patternProperties: { '^x-': { type: 'integer' } }, additionalProperties: false }, { 'x-a': 'no', other: 1 }, /\$\.x-a: expected integer[\s\S]*unexpected property "other"/);
+  // names every object inherits are not properties of the value, nor of the schema
+  bad({ required: ['constructor'] }, {}, /missing required property "constructor"/);
+  bad({ properties: { a: {} }, additionalProperties: false }, { toString: 1 }, /unexpected property "toString"/);
   // logic
   bad({ not: { type: 'string' } }, 'a', /must not match/);
   const conditional = { if: { properties: { kind: { const: 'file' } } }, then: { required: ['path'] }, else: { required: ['url'] } };
