@@ -313,14 +313,8 @@ jobs:
         run: |
           grep -qx 'allowed' A.txt
           if [ -e DENIED.txt ] && grep -qF "$(hostname)" DENIED.txt; then echo "::error::hostname ran"; exit 1; fi
-          # shellcheck disable=SC2016  # (JavaScript, in single quotes)
-          HOST="$(hostname)" node -e '
-            const ev = require("fs").readFileSync(process.argv[1], "utf8").split("\n").filter(Boolean).map(JSON.parse);
-            const calls = ev.flatMap((e, i) => e.t === "tool" && /^(bash|shell)$/.test(e.name) && ev[i + 1]?.t === "tool_result" ? [{ cmd: String(e.input?.command ?? ""), res: ev[i + 1] }] : []);
-            for (const c of calls) console.log(`${c.res.error ? "refused" : "ran"}: ${c.cmd}`);
-            if (!calls.some((c) => /^\s*echo\b/.test(c.cmd) && !c.res.error)) throw new Error("no allowed echo ran through the shell");
-            if (calls.some((c) => String(c.res.output).includes(process.env.HOST))) throw new Error("a refused command ran: its output has the hostname");
-          ' "$LOG"
+          # (an allowed echo that ran, and a `hostname` that was tried and refused)
+          node test/e2e/check-allow-bash.mjs "$LOG" "$(hostname)"
 
       # The fixture server gets the word through the `env` of mcp_config only.
       - name: MCP server config

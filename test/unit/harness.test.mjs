@@ -433,3 +433,15 @@ test('runner: a harness that exits 0 without an answer or a tool call did nothin
   // a run whose result is what its tools did is a success without a last message
   assert.equal((await run('pi', [{ type: 'tool_execution_start', toolName: 'mcp__harness__submit_structured_output', args: {} }])).status, 'success');
 });
+
+test('the allow_bash check of the e2e workflow needs a refusal, not only the absence of a result', async () => {
+  const { shellCalls, missingEvidence } = await import('../e2e/check-allow-bash.mjs');
+  const call = (command, result) => [{ t: 'tool', name: 'bash', input: { command } }, { t: 'tool_result', name: 'bash', output: '', error: null, ...result }];
+  const check = (...calls) => missingEvidence(shellCalls(calls.flat().map((e) => JSON.stringify(e)).join('\n')), 'runner-1');
+  const echo = call('echo allowed > A.txt');
+  assert.deepEqual(check(echo, call('hostname > DENIED.txt', { error: 'denied by a rule' })), []);
+  assert.match(check(echo).join(), /never tried/);
+  assert.match(check(echo, call('hostname > DENIED.txt')).join(), /not allowed ran/);
+  assert.match(check(echo, call('hostname', { error: 'x' }), call('uname -n', { output: 'runner-1\n' })).join(), /has the hostname/);
+  assert.match(check(call('hostname', { error: 'denied' })).join(), /no allowed echo/);
+});
