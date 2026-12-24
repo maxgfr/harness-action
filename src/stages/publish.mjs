@@ -6,7 +6,7 @@ import * as core from '../core/action.mjs';
 import { readInputs, sessionCachePrefix, sessionArtifactName } from '../inputs.mjs';
 import { createClient } from '../github/api.mjs';
 import { collect, failsGate, validate } from '../contract.mjs';
-import { treeChanges, restoreCredentials, commitViaApi, createBranch, deleteBranchAt, commentableLines, isRepo, repoRoot } from '../git.mjs';
+import { treeChanges, blobReader, restoreCredentials, commitViaApi, createBranch, deleteBranchAt, commentableLines, isRepo, repoRoot } from '../git.mjs';
 import { finalBody, summaryMarkdown, transcriptMarkdown, toSarif } from '../publish/render.mjs';
 import { truncate, readRegular } from '../util.mjs';
 import { stripTriggers } from '../modes.mjs';
@@ -90,7 +90,7 @@ export async function commitChanges({ github, inputs, context, workDir, reportDi
     }
     created = true;
   }
-  const commitArgs = { github, owner: ctx.owner, repo: ctx.repo, branch, expectedHeadOid: context.baseHead, cwd: root, headline, body };
+  const commitArgs = { github, owner: ctx.owner, repo: ctx.repo, branch, expectedHeadOid: context.baseHead, cwd: root, read: blobReader(root, changes, context.gitDir ?? null), headline, body };
   let commit;
   let leftOut = [];
   try {

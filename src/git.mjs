@@ -171,12 +171,13 @@ function dropUntouched(run, base, start) {
 
 /**
  * What the working tree changes compared with the commit `base` (untracked files included), as
- * { additions, deletions, skipped, lfs, executable, modes, any, patch } (lists of paths).
+ * { additions, deletions, skipped, lfs, executable, modes, any, patch, blobs } (lists of paths).
  *   skipped    — cannot be committed through the API (symbolic links, nested repositories);
  *   lfs        — tracked by Git LFS: not committed either (see below);
  *   executable — files that end up without the executable bit they were given;
  *   modes      — the mode changed and the API cannot record it: either nothing else did, or the
  *                file is committed (it is in `additions` too) and keeps the bit it lost.
+ *   blobs      — path → the git object of its new content, for `blobReader`.
  * Everything is in the patch.
  *
  * `base` is the commit the run started from, not the current HEAD: an agent that ran `git commit`
@@ -195,6 +196,7 @@ export function treeChanges(cwd, base = 'HEAD', { gitDir = null, start = null } 
     const skipped = [];
     const executable = [];
     const modes = [];
+    const blobs = new Map();
     for (const { file, oldMode, newMode, oldObject, newObject, status } of rawDiff(run, base)) {
       if (isArtifact(file)) continue;
       if (status === 'D') { deletions.push(file); continue; }
@@ -205,6 +207,7 @@ export function treeChanges(cwd, base = 'HEAD', { gitDir = null, start = null } 
       if (status === 'M' && oldObject === newObject) { modes.push(file); continue; }
       if (oldMode === '100755' && newMode !== '100755') modes.push(file);
       additions.push(file);
+      blobs.set(file, newObject);
     }
     // A file tracked by Git LFS must be committed as a pointer, with its content uploaded to the
     // LFS store. The API would commit the content itself into the repository: left out instead.
@@ -221,9 +224,17 @@ export function treeChanges(cwd, base = 'HEAD', { gitDir = null, start = null } 
     const lfs = lfsAll.filter((f) => !unchanged.includes(f));
     const kept = additions.filter((f) => !lfsAll.includes(f));
     const any = kept.length + deletions.length + skipped.length + lfs.length + modes.length > 0;
-    return { additions: kept, deletions, skipped, lfs, executable: executable.filter((f) => !lfsAll.includes(f)), modes: modes.filter((f) => !lfsAll.includes(f)), any, patch: any ? run(['diff', '--cached', '--binary', ...NO_DIFF_PROGRAMS, base]) : '' };
+    return { additions: kept, deletions, skipped, lfs, executable: executable.filter((f) => !lfsAll.includes(f)), modes: modes.filter((f) => !lfsAll.includes(f)), any, patch: any ? run(['diff', '--cached', '--binary', ...NO_DIFF_PROGRAMS, base]) : '', blobs };
   });
 }
+
+/**
+ * Reads a file of `treeChanges` as git stores it: `.gitattributes` can ask for other line endings
+ * or another encoding in the working tree (`eol=crlf`, `working-tree-encoding`), and the API
+ * commits the bytes it is given.
+ */
+export const blobReader = (cwd, { blobs }, gitDir = null) => (file) =>
+  git([...(gitDir ? ['--git-dir', gitDir] : []), ...NO_HOOKS, 'cat-file', 'blob', blobs.get(file)], cwd, { encoding: 'buffer' });
 
 // ---------------------------------------------------------------------------------------------
 // Credentials. actions/checkout persists the job token in the local git config (or, in newer
@@ -379,8 +390,8 @@ const CREATE_COMMIT = `mutation($input: CreateCommitOnBranchInput!) {
   createCommitOnBranch(input: $input) { commit { oid url } }
 }`;
 
-export async function commitViaApi({ github, owner, repo, branch, expectedHeadOid, cwd, changes, headline, body, retries = 2, retryDelayMs = 2000 }) {
-  const additions = changes.additions.map((p) => ({ path: p, contents: fs.readFileSync(path.join(cwd, p)).toString('base64') }));
+export async function commitViaApi({ github, owner, repo, branch, expectedHeadOid, cwd, changes, read = (p) => fs.readFileSync(path.join(cwd, p)), headline, body, retries = 2, retryDelayMs = 2000 }) {
+  const additions = changes.additions.map((p) => ({ path: p, contents: read(p).toString('base64') }));
   const deletions = changes.deletions.map((p) => ({ path: p }));
   const input = {
     branch: { repositoryNameWithOwner: `${owner}/${repo}`, branchName: branch },

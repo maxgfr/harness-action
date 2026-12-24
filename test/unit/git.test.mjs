@@ -477,3 +477,23 @@ test('a title cut in the middle of an emoji does not lose the commit', async () 
   assert.equal(new URL(branch.prUrl).searchParams.get('title').slice(0, 120), `${'a'.repeat(119)}…`);
   assert.equal(github.calls.commits[0].message.headline, `pi: ${'b'.repeat(67)}…`); // 72 characters, but for half an emoji
 });
+
+test('a file is committed as git stores it: line endings and encoding follow .gitattributes', async () => {
+  const { repo } = makeRepo();
+  fs.writeFileSync(path.join(repo, '.gitattributes'), '*.bat text eol=crlf\n*.txt text working-tree-encoding=UTF-16LE\n*.png -text\n');
+  fs.writeFileSync(path.join(repo, 'build.bat'), 'echo one\r\n');
+  fs.writeFileSync(path.join(repo, 'notes.txt'), Buffer.from('café\n', 'utf16le'));
+  const base = commitAll(repo, 'files');
+  assert.equal(g(repo, 'cat-file', 'blob', `${base}:build.bat`), 'echo one'); // stored with LF
+  fs.writeFileSync(path.join(repo, 'build.bat'), 'echo one\r\necho two\r\n');
+  fs.writeFileSync(path.join(repo, 'notes.txt'), Buffer.from('café noir\n', 'utf16le'));
+  const bytes = Buffer.from([0x89, 0x50, 0x0d, 0x0a, 0x00, 0xff]);
+  fs.writeFileSync(path.join(repo, 'logo.png'), bytes);
+  for (const gitDir of [undefined, privateGitDir(repo, path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'ha-private-')), 'git'))]) {
+    const { github } = await commit(repo, base, { context: gitDir ? { gitDir, repoRoot: repo } : {} });
+    const sent = Object.fromEntries(github.calls.commits[0].fileChanges.additions.map((a) => [a.path, a]));
+    assert.equal(decode(sent['build.bat']), 'echo one\necho two\n');
+    assert.equal(decode(sent['notes.txt']), 'café noir\n');
+    assert.deepEqual(Buffer.from(sent['logo.png'].contents, 'base64'), bytes);
+  }
+});
