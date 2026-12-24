@@ -467,3 +467,13 @@ test('only the HTTP headers leave a git configuration, and they come back as the
   restoreCredentials(repo, again, 'ghs_newtoken');
   assert.ok(!fs.existsSync(path.join(tmp, 'elsewhere')));
 });
+
+test('a title cut in the middle of an emoji does not lose the commit', async () => {
+  const { repo, base } = makeRepo();
+  fs.writeFileSync(path.join(repo, 'x.txt'), 'x\n');
+  const title = `${'a'.repeat(119)}🚀 ship it`;
+  const { branch, github } = await commit(repo, base, { context: { request: `@harness ${'b'.repeat(67)}🚀 go`, ctx: { ...contextFor(base).ctx, title } } });
+  assert.equal(github.calls.commits.length, 1);
+  assert.equal(new URL(branch.prUrl).searchParams.get('title').slice(0, 120), `${'a'.repeat(119)}…`);
+  assert.equal(github.calls.commits[0].message.headline, `pi: ${'b'.repeat(67)}…`); // 72 characters, but for half an emoji
+});

@@ -57,7 +57,10 @@ export function readRegular(file) {
 
 export function truncate(s, n) {
   s = String(s ?? '');
-  return s.length > n ? `${s.slice(0, n)}… (${s.length - n} more chars)` : s;
+  if (s.length <= n) return s;
+  // (never half an emoji: `encodeURIComponent` throws on it)
+  const end = /[\uD800-\uDBFF]/.test(s.charAt(n - 1)) && /[\uDC00-\uDFFF]/.test(s.charAt(n)) ? n - 1 : n;
+  return `${s.slice(0, end)}… (${s.length - end} more chars)`;
 }
 
 /** A name as git prints it: between quotes, with C escapes for bytes that are not plain ASCII. */
