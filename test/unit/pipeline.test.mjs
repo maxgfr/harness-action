@@ -34,7 +34,7 @@ function makeWorkspace() {
   return { tmp, repo, sha: commitAll(repo, 'init') };
 }
 
-async function runAction({ tmp, repo, sha }, { inputs = {}, comment = '', does = '', says = 'DONE', exit = 0 } = {}) {
+async function runAction({ tmp, repo, sha }, { inputs = {}, comment = '', does = '', says = 'DONE', exit = 0, env: extraEnv = {} } = {}) {
   const issue = { number: 7, title: 'Slow build', body: 'It is slow', html_url: 'https://github.com/acme/demo/issues/7', user: { login: 'alice' }, state: 'open' };
   const gh = createGitHubMock({ issue });
   await new Promise((r) => gh.server.listen(0, '127.0.0.1', r));
@@ -55,7 +55,7 @@ async function runAction({ tmp, repo, sha }, { inputs = {}, comment = '', does =
     GITHUB_EVENT_NAME: comment ? 'issue_comment' : 'workflow_dispatch', GITHUB_EVENT_PATH: path.join(tmp, 'event.json'), GITHUB_REPOSITORY: 'acme/demo',
     GITHUB_API_URL: api, GITHUB_GRAPHQL_URL: `${api}/graphql`, GITHUB_SERVER_URL: 'https://github.com', GITHUB_WORKSPACE: repo, GITHUB_RUN_ID: '42', GITHUB_ACTOR: 'alice', GITHUB_SHA: sha,
     RUNNER_TEMP: tmp, GITHUB_OUTPUT: outputFile, GITHUB_STEP_SUMMARY: path.join(tmp, 'summary.md'), HARNESS_TOOLS_DIR: toolsDir,
-    MOCK_API_KEY: 'mock', AGENT_ARGS: argsFile, AGENT_DOES: does, AGENT_SAYS: says, AGENT_EXIT: String(exit),
+    MOCK_API_KEY: 'mock', AGENT_ARGS: argsFile, AGENT_DOES: does, AGENT_SAYS: says, AGENT_EXIT: String(exit), ...extraEnv,
   };
   const step = (name, extra) => new Promise((resolve) => {
     fs.writeFileSync(outputFile, '');
@@ -184,4 +184,30 @@ test('a file that was ignored before the run is not published because the agent 
   const r = await runAction(w, { inputs: EDIT, does: 'echo "*.log" > .gitignore; echo new > build/new.js; echo more >> build/edited.js' });
   assert.deepEqual(paths(r.commits[0].additions), ['.gitignore', 'build/edited.js', 'build/new.js'], r.log);
   assert.doesNotMatch(r.patch, /SECRET|old\.js|deep\.js/);
+});
+
+test('a question in an issue conversation is answered on the branch of the conversation', async () => {
+  const w = makeWorkspace();
+  const origin = path.join(w.tmp, 'origin.git');
+  g(w.tmp, 'clone', '-q', '--bare', w.repo, origin);
+  g(w.repo, 'remote', 'add', 'origin', origin);
+  // an earlier turn committed there
+  g(w.repo, 'checkout', '-q', '-b', 'harness/issue-7-1');
+  fs.writeFileSync(path.join(w.repo, 'docs', 'guide.md'), 'faster guide\n');
+  commitAll(w.repo, 'earlier turn');
+  g(w.repo, 'push', '-q', 'origin', 'harness/issue-7-1');
+  g(w.repo, 'checkout', '-q', 'main');
+  const session = path.join(w.tmp, 'harness-action-session');
+  const ask = async (branch) => {
+    fs.mkdirSync(session, { recursive: true });
+    fs.writeFileSync(path.join(session, 'meta.json'), JSON.stringify({ harness: 'pi', branch }));
+    const seen = path.join(w.tmp, 'seen.md');
+    const r = await runAction(w, { comment: '@harness why is the guide faster?', does: `cat docs/guide.md > ${seen}`, env: { HARNESS_SESSION_KEEP: '1' } });
+    assert.deepEqual([r.conclusion, r.commits, r.branches], ['success', [], 0], r.log);
+    return fs.readFileSync(seen, 'utf8');
+  };
+  assert.equal(await ask('harness/issue-7-1'), 'faster guide\n');
+  // the branch is gone (merged): the checkout as it is
+  g(w.repo, 'checkout', '-q', 'main');
+  assert.equal(await ask('harness/issue-7-0'), 'guide\n');
 });

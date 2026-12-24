@@ -307,17 +307,20 @@ export async function prepare({ env = process.env, stateDir, toolsDir }) {
     let commitMode = inputs.commitMode;
     if (commitMode === 'auto') commitMode = modeInfo.mode === 'tag' ? (isPR ? 'pr-branch' : 'new-branch') : inputs.openPr ? 'new-branch' : 'none';
     if (!perms.edit) commitMode = 'none';
-    // An issue conversation keeps working on the branch it created in an earlier turn.
+    // An issue conversation keeps working on the branch it created in an earlier turn. A question
+    // is answered there too: on the default branch, the agent would not find its own changes.
     let targetBranch = '';
-    if (commitMode === 'new-branch' && savedBranch && !isPR && isRepo(workDir)) {
+    if ((commitMode === 'new-branch' || (commitMode === 'none' && intent === 'ask')) && savedBranch && !isPR && isRepo(workDir)) {
       try {
         git(['fetch', '--no-tags', '--depth', '50', 'origin', `+refs/heads/${savedBranch}:refs/remotes/origin/${savedBranch}`], workDir);
         git(['checkout', '-B', savedBranch, `origin/${savedBranch}`], workDir);
-        commitMode = 'continue-branch';
-        targetBranch = savedBranch;
+        if (commitMode === 'new-branch') {
+          commitMode = 'continue-branch';
+          targetBranch = savedBranch;
+        }
         core.info(`Continuing on ${savedBranch}, the branch of this conversation.`);
       } catch {
-        core.info(`The conversation's branch ${savedBranch} is gone: starting a new one.`);
+        core.info(`The conversation's branch ${savedBranch} is gone: ${commitMode === 'none' ? 'answering from the checkout as it is' : 'starting a new one'}.`);
       }
     }
     if (commitMode === 'pr-branch' && (!pr || pr.isFork)) {
