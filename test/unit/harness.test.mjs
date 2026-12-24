@@ -7,6 +7,7 @@ import http from 'node:http';
 import { createClient } from '../../src/github/api.mjs';
 import { runHarness, describe } from '../../src/runner.mjs';
 import { capture } from '../../src/harness/exec.mjs';
+import { runCheck } from '../../src/stages/run.mjs';
 import { lockFile, manifestOf } from '../../src/harness/install.mjs';
 import { sandboxDecision, dropLinks, takeEnv, safePath, modesToRestore } from '../../src/sandbox.mjs';
 import { readRegular } from '../../src/util.mjs';
@@ -444,4 +445,12 @@ test('the allow_bash check of the e2e workflow needs a refusal, not only the abs
   assert.match(check(echo, call('hostname > DENIED.txt')).join(), /not allowed ran/);
   assert.match(check(echo, call('hostname', { error: 'x' }), call('uname -n', { output: 'runner-1\n' })).join(), /has the hostname/);
   assert.match(check(call('hostname', { error: 'denied' })).join(), /no allowed echo/);
+});
+
+test('a character cut between two reads of the output of a helper is kept (a saved conversation)', async () => {
+  // "é" is two bytes: they arrive apart, as they do at the edge of a pipe buffer
+  const script = `const b = Buffer.from('{"text":"é"}'); const at = b.indexOf(0xc3) + 1; process.stdout.write(b.subarray(0, at)); setTimeout(() => process.stdout.write(b.subarray(at)), 200);`;
+  assert.equal((await capture(process.execPath, ['-e', script], { env: process.env, cwd: process.cwd() })).stdout, '{"text":"é"}');
+  // … and in the output of the completion check, which the agent reads
+  assert.equal((await runCheck(`printf 'caf\\303'; sleep 0.2; printf '\\251'`, { env: process.env, cwd: process.cwd() })).output, 'café');
 });

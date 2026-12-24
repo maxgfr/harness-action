@@ -51,6 +51,9 @@ export function runCheck(command, { cwd, env, timeoutMinutes = 15 }) {
     const child = spawn('bash', ['-lc', command], { cwd, env, stdio: ['ignore', 'pipe', 'pipe'], detached: true });
     let out = '';
     const keep = (c) => { out = (out + c).slice(-64_000); };
+    // (decoded as a stream: a character can be cut between two chunks)
+    child.stdout.setEncoding('utf8');
+    child.stderr.setEncoding('utf8');
     child.stdout.on('data', keep);
     child.stderr.on('data', keep);
     const timer = setTimeout(() => {

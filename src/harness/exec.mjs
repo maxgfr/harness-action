@@ -14,6 +14,9 @@ export function capture(bin, args, { env, cwd, timeoutMs = 120_000, stdin = null
     }
     const timer = setTimeout(() => child.kill('SIGKILL'), timeoutMs);
     timer.unref();
+    // (decoded as a stream: a character can be cut between two chunks)
+    child.stdout.setEncoding('utf8');
+    child.stderr.setEncoding('utf8');
     child.stdout.on('data', (c) => (stdout += c));
     child.stderr.on('data', (c) => (stderr += c));
     child.on('error', (err) => { clearTimeout(timer); resolve({ code: 127, stdout, stderr: err.message }); });
