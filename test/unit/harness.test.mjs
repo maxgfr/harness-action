@@ -454,3 +454,12 @@ test('a character cut between two reads of the output of a helper is kept (a sav
   // … and in the output of the completion check, which the agent reads
   assert.equal((await runCheck(`printf 'caf\\303'; sleep 0.2; printf '\\251'`, { env: process.env, cwd: process.cwd() })).output, 'café');
 });
+
+test('runner: the timeout stops what the harness started too', async () => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'ha-runner-timeout-'));
+  // (an MCP server or a tool that keeps the output open: the run would wait for it)
+  const script = "require('node:child_process').spawn('sleep', ['8'], { stdio: 'inherit' }); setTimeout(() => {}, 8000);";
+  const result = await runHarness({ adapter: getAdapter('opencode'), bin: process.execPath, args: ['-e', script], stdin: null, cwd: tmp, env: process.env, executionFile: path.join(tmp, 'exec.jsonl'), limits: { maxSteps: 50, timeoutMinutes: 0.01, budgetUsd: 0 }, log: () => {} });
+  assert.equal(result.status, 'timeout');
+  assert.ok(result.durationMs < 5000, `took ${result.durationMs} ms`);
+});

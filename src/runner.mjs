@@ -60,14 +60,17 @@ export function runHarness({ adapter, bin, args, stdin, cwd, env, executionFile,
     const rawGuard = showFullOutput ? crypto.randomBytes(16).toString('hex') : null;
     if (rawGuard) log(`::stop-commands::${rawGuard}`);
 
-    const child = spawn(bin, args, { cwd, env, stdio: ['pipe', 'pipe', 'pipe'] });
+    // Its own process group: a limit must stop what the harness started too (an MCP server, a
+    // tool). One that keeps the output open would hold this promise after the harness is gone.
+    const child = spawn(bin, args, { cwd, env, stdio: ['pipe', 'pipe', 'pipe'], detached: true });
+    const signalAll = (signal) => { try { process.kill(-child.pid, signal); } catch { child.kill(signal); } };
 
     const kill = (reason) => {
       if (killedReason) return;
       killedReason = reason;
       log(`⛔ stopping the harness: ${reason}`);
-      child.kill('SIGTERM');
-      setTimeout(() => { try { child.kill('SIGKILL'); } catch {} }, 10_000).unref();
+      signalAll('SIGTERM');
+      setTimeout(() => signalAll('SIGKILL'), 10_000).unref();
     };
 
     const emit = (ev) => {
