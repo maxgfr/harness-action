@@ -497,3 +497,16 @@ test('a file is committed as git stores it: line endings and encoding follow .gi
     assert.deepEqual(Buffer.from(sent['logo.png'].contents, 'base64'), bytes);
   }
 });
+
+test('changes.patch gives back a file that is not UTF-8', async () => {
+  const { repo, base } = makeRepo();
+  const latin1 = Buffer.from('café\n', 'latin1');
+  fs.writeFileSync(path.join(repo, 'latin1.txt'), latin1);
+  fs.writeFileSync(path.join(repo, 'utf8.txt'), '日本 🚀\n');
+  const reportDir = fs.mkdtempSync(path.join(os.tmpdir(), 'ha-report-'));
+  await commitChanges({ github: fakeGitHub(), inputs: inputs(), context: contextFor(base, { commitMode: 'none' }), workDir: repo, reportDir });
+  for (const f of ['latin1.txt', 'utf8.txt']) fs.rmSync(path.join(repo, f));
+  g(repo, 'apply', path.join(reportDir, 'changes.patch'));
+  assert.deepEqual(fs.readFileSync(path.join(repo, 'latin1.txt')), latin1);
+  assert.equal(fs.readFileSync(path.join(repo, 'utf8.txt'), 'utf8'), '日本 🚀\n');
+});

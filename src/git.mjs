@@ -178,7 +178,7 @@ function dropUntouched(run, base, start) {
  *   modes      — the mode changed and the API cannot record it: either nothing else did, or the
  *                file is committed (it is in `additions` too) and keeps the bit it lost.
  *   blobs      — path → the git object of its new content, for `blobReader`.
- * Everything is in the patch.
+ * Everything is in the patch, one character per byte (`latin1`): a file can be in any encoding.
  *
  * `base` is the commit the run started from, not the current HEAD: an agent that ran `git commit`
  * leaves a clean tree, and its work would otherwise be lost. The comparison goes through a
@@ -224,7 +224,7 @@ export function treeChanges(cwd, base = 'HEAD', { gitDir = null, start = null } 
     const lfs = lfsAll.filter((f) => !unchanged.includes(f));
     const kept = additions.filter((f) => !lfsAll.includes(f));
     const any = kept.length + deletions.length + skipped.length + lfs.length + modes.length > 0;
-    return { additions: kept, deletions, skipped, lfs, executable: executable.filter((f) => !lfsAll.includes(f)), modes: modes.filter((f) => !lfsAll.includes(f)), any, patch: any ? run(['diff', '--cached', '--binary', ...NO_DIFF_PROGRAMS, base]) : '', blobs };
+    return { additions: kept, deletions, skipped, lfs, executable: executable.filter((f) => !lfsAll.includes(f)), modes: modes.filter((f) => !lfsAll.includes(f)), any, patch: any ? run(['diff', '--cached', '--binary', ...NO_DIFF_PROGRAMS, base], { encoding: 'latin1' }) : '', blobs };
   });
 }
 

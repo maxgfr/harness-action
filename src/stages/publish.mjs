@@ -53,7 +53,7 @@ export async function commitChanges({ github, inputs, context, workDir, reportDi
   if (context.startTree === '') throw new Error('the state of the working tree before the run is not known (see the Prepare step), so the changes of the agent cannot be told apart');
   const changes = treeChanges(root, context.baseHead || 'HEAD', { gitDir: context.gitDir ?? null, start: context.startTree ?? null });
   if (!changes.any) return { branch: null };
-  fs.writeFileSync(path.join(reportDir, 'changes.patch'), changes.patch);
+  fs.writeFileSync(path.join(reportDir, 'changes.patch'), changes.patch, 'latin1');
   core.info(`Working tree: ${changes.additions.length} file(s) added/modified, ${changes.deletions.length} deleted.`);
   const count = new Set([...changes.additions, ...changes.deletions, ...changes.skipped, ...changes.lfs, ...changes.modes]).size;
   if (commitMode === 'none') {
