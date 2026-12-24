@@ -107,7 +107,7 @@ inputs:
     required: false
     default: '200'
   timeout_minutes:
-    description: 'Stop the agent after this many minutes.'
+    description: 'Stop the agent after this many minutes. In loop mode, for all the turns and the `loop_until` checks together.'
     required: false
     default: '30'
   budget_usd:

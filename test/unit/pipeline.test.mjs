@@ -164,6 +164,13 @@ test('loop_until is checked after the only turn of max_iterations: 1', async () 
   assert.deepEqual([fails.run.loopResult, fails.run.iterations[0].check, fails.args.length, fails.conclusion], ['exhausted', { code: 4 }, 1, 'failure']);
 });
 
+test('loop_until stops with the time of the run', async () => {
+  const slow = await runAction(makeWorkspace(), { inputs: { ...EDIT, loop_until: 'sleep 20', timeout_minutes: '0.05' } });
+  assert.deepEqual([slow.run.status, slow.run.loopResult, slow.args.length, slow.conclusion], ['timeout', 'stopped', 1, 'failure'], slow.log);
+  assert.ok(slow.run.durationMs < 15_000, `${slow.run.durationMs} ms`);
+  assert.match(slow.run.killedReason, /timeout_minutes/);
+});
+
 test('a question gets no shell, whatever allow_bash says', async () => {
   const w = makeWorkspace();
   const tools = (r) => r.args[0][r.args[0].indexOf('--tools') + 1].split(',');

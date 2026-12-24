@@ -56,11 +56,13 @@ export function runCheck(command, { cwd, env, timeoutMinutes = 15 }) {
     child.stderr.setEncoding('utf8');
     child.stdout.on('data', keep);
     child.stderr.on('data', keep);
+    let timedOut = false;
     const timer = setTimeout(() => {
+      timedOut = true;
       try { process.kill(-child.pid, 'SIGKILL'); } catch { child.kill('SIGKILL'); }
     }, timeoutMinutes * 60_000);
-    child.on('error', (err) => { clearTimeout(timer); resolve({ code: 127, output: err.message }); });
-    child.on('close', (code, signal) => { clearTimeout(timer); resolve({ code: code ?? (signal ? 124 : 1), output: out }); });
+    child.on('error', (err) => { clearTimeout(timer); resolve({ code: 127, output: err.message, timedOut }); });
+    child.on('close', (code, signal) => { clearTimeout(timer); resolve({ code: code ?? (signal ? 124 : 1), output: out, timedOut }); });
   });
 }
 
@@ -191,10 +193,19 @@ export async function run({ stateDir, env = process.env }) {
       let check = null;
       if (loop.until) {
         core.info(`✓? completion check: ${loop.until}`);
-        const r = await runCheck(loop.until, { cwd: plan.workDir, env: sanitizedEnv(env, tmpEnv) });
+        // The limits cover the check too: it gets what is left of the time, 15 minutes at most.
+        const leftMin = Math.max(0, plan.limits.timeoutMinutes - (Date.now() - started) / 60_000);
+        const r = await runCheck(loop.until, { cwd: plan.workDir, env: sanitizedEnv(env, tmpEnv), timeoutMinutes: Math.min(15, leftMin) });
         it.check = { code: r.code };
         core.info(r.code === 0 ? '   passed' : `   failed (exit ${r.code})`);
         if (r.code === 0) { loopResult = 'passed'; break; }
+        if (r.timedOut && leftMin <= 15) {
+          const reason = `timeout after ${plan.limits.timeoutMinutes} min (timeout_minutes), during the completion check \`${loop.until}\``;
+          core.info(`⛔ ${reason}`);
+          last = { ...last, status: 'timeout', killedReason: reason };
+          loopResult = 'stopped';
+          break;
+        }
         check = { command: loop.until, code: r.code, output: r.output };
       } else {
         const done = readOutbox(stateDir).filter((e) => e.kind === 'complete').length > completesBefore;
