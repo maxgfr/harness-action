@@ -135,8 +135,34 @@ function withTreeIndex(cwd, base, gitDir, use) {
  * files a sparse checkout leaves out.
  */
 export function snapshotTree(cwd, base, gitDir) {
-  // (`--missing-ok`: a partial clone does not hold every object the tree names)
-  return withTreeIndex(cwd, base, gitDir, (run) => run(['write-tree', '--missing-ok']).trim());
+  return withTreeIndex(cwd, base, gitDir, (run) => {
+    recordIgnored(run, cwd, gitDir);
+    // (`--missing-ok`: a partial clone does not hold every object the tree names)
+    return run(['write-tree', '--missing-ok']).trim();
+  });
+}
+
+/** What tells that a file was not written since: its size and the time of its last change. */
+const stampOf = (file) => { const st = lstat(file); return st ? `${st.size} ${st.mtimeMs}` : null; };
+const ignoredFile = (gitDir) => path.join(gitDir, 'harness-ignored.json');
+
+/**
+ * The files `.gitignore` leaves out of the tree of `snapshotTree` (secrets, dependencies, builds):
+ * they would look like new files of the run if it changed `.gitignore`. By name and stamp only,
+ * there can be a great many of them.
+ */
+function recordIgnored(run, cwd, gitDir) {
+  // (a nested repository ends with a `/`)
+  const files = run(['ls-files', '--others', '--ignored', '--exclude-standard', '-z']).split('\0').filter(Boolean).map((f) => f.replace(/\/$/, ''));
+  fs.writeFileSync(ignoredFile(gitDir), JSON.stringify(files.map((f) => [f, stampOf(path.join(cwd, f))])));
+}
+
+/** Whether a path was ignored when the run started, and is still as it was. */
+function ignoredBefore(cwd, gitDir) {
+  // (no list: a snapshot without a git directory of its own, or made by an older version)
+  if (!gitDir || !fs.existsSync(ignoredFile(gitDir))) return () => false;
+  const stamps = new Map(JSON.parse(fs.readFileSync(ignoredFile(gitDir), 'utf8')));
+  return (file) => stamps.has(file) && stamps.get(file) === stampOf(path.join(cwd, file));
 }
 
 /** `git diff --raw -z` as [{ file, oldMode, newMode, oldObject, newObject, status }]. */
@@ -155,10 +181,11 @@ const parents = (file) => { const out = []; for (let i = file.indexOf('/'); i > 
 
 /**
  * Puts back, in the scratch index, every path that differs from `base` but that the run did not
- * touch (it is the same as in the tree `start`): what is left are the changes of the run.
+ * touch (it is the same as in the tree `start`, or was ignored then and `wasIgnored` says it is
+ * the same): what is left are the changes of the run.
  */
-function dropUntouched(run, base, start) {
-  const touched = new Set(rawDiff(run, start).map((e) => e.file));
+function dropUntouched(run, base, start, wasIgnored) {
+  const touched = new Set(rawDiff(run, start).filter((e) => !(e.status === 'A' && wasIgnored(e.file))).map((e) => e.file));
   // A path cannot be put back where the run left a directory, or under a file it left: there,
   // removing it is part of the change.
   const taken = new Set([...touched].flatMap(parents));
@@ -190,7 +217,7 @@ function dropUntouched(run, base, start) {
  */
 export function treeChanges(cwd, base = 'HEAD', { gitDir = null, start = null } = {}) {
   return withTreeIndex(cwd, base, gitDir, (run) => {
-    if (start) dropUntouched(run, base, start);
+    if (start) dropUntouched(run, base, start, ignoredBefore(cwd, gitDir));
     const additions = [];
     const deletions = [];
     const skipped = [];

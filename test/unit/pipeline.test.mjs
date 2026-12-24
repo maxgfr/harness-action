@@ -173,3 +173,15 @@ test('a question gets no shell, whatever allow_bash says', async () => {
   const change = await runAction(w, { comment: '@harness fix the build', inputs: { allow_bash: 'npm test*' } });
   assert.ok(tools(change).includes('bash'));
 });
+
+test('a file that was ignored before the run is not published because the agent changed .gitignore', async () => {
+  const w = makeWorkspace();
+  fs.writeFileSync(path.join(w.repo, '.gitignore'), '.env\nbuild/\n');
+  w.sha = commitAll(w.repo, 'ignore');
+  fs.writeFileSync(path.join(w.repo, '.env'), 'SECRET=1\n');
+  fs.mkdirSync(path.join(w.repo, 'build', 'sub'), { recursive: true });
+  for (const f of ['old.js', 'sub/deep.js', 'edited.js']) fs.writeFileSync(path.join(w.repo, 'build', f), 'built before\n');
+  const r = await runAction(w, { inputs: EDIT, does: 'echo "*.log" > .gitignore; echo new > build/new.js; echo more >> build/edited.js' });
+  assert.deepEqual(paths(r.commits[0].additions), ['.gitignore', 'build/edited.js', 'build/new.js'], r.log);
+  assert.doesNotMatch(r.patch, /SECRET|old\.js|deep\.js/);
+});
