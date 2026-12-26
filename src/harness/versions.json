@@ -1,6 +1,6 @@
 {
   "opencode": { "package": "@opencode/cli", "bin": "opencode", "version": "2.6.7" },
-  "codex": { "package": "@openai/codex", "bin": "codex", "version": "0.179.0" },
+  "codex": { "package": "@openai/codex", "bin": "codex", "version": "0.180.0" },
   "pi": { "package": "@earendil-works/pi-coding-agent", "bin": "pi", "version": "1.11.0" },
-  "openclaw": { "package": "openclaw", "bin": "openclaw", "version": "2026.12.17" }
+  "openclaw": { "package": "openclaw", "bin": "openclaw", "version": "2026.12.18" }
 }
