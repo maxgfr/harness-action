@@ -10,6 +10,8 @@ name: E2E scenarios (live model)
 # `extended` (free models only: it costs ~7 more runs) adds a second job, one feature per
 # scenario, none sharing a session: ask (read-only), structured output, the fail_on gate,
 # max_steps, allow_bash, an mcp_config server, and what a full-shell agent can reach.
+# `tolerate_failure` keeps a failed job from failing the caller's run, for a caller that retries:
+# the result of the call then says nothing, only the `*_passed` outputs do.
 on:
   workflow_call:
     inputs:
@@ -32,6 +34,18 @@ on:
         type: boolean
         required: false
         default: false
+      tolerate_failure:
+        description: 'A failed job does not fail the run: the caller must read the `*_passed` outputs'
+        type: boolean
+        required: false
+        default: false
+    outputs:
+      core_passed:
+        description: "'true' when the core scenarios passed, else empty"
+        value: ${{ jobs.scenarios.outputs.passed }}
+      extended_passed:
+        description: "'true' when the extended scenarios ran and passed, else empty"
+        value: ${{ jobs.extended.outputs.passed }}
     secrets:
       ANTHROPIC_API_KEY:
         required: false
@@ -50,6 +64,9 @@ jobs:
   scenarios:
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    continue-on-error: ${{ inputs.tolerate_failure }}
+    outputs:
+      passed: ${{ steps.passed.outputs.passed }}
     env:
       ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
       OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
@@ -158,11 +175,19 @@ jobs:
           test "$RESUMED" = true
           grep -q 'LOOP.md' "$REPORT/final.md"
 
+      # last, and skipped as soon as a step above failed
+      - name: Passed
+        id: passed
+        run: echo "passed=true" >> "$GITHUB_OUTPUT"
+
   # One feature per scenario, each with its own Check; a failed scenario does not stop the next.
   extended:
     if: inputs.extended && inputs.model != ''
     runs-on: ubuntu-latest
     timeout-minutes: 40
+    continue-on-error: ${{ inputs.tolerate_failure }}
+    outputs:
+      passed: ${{ steps.passed.outputs.passed }}
     env:
       ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
       OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
@@ -424,3 +449,8 @@ jobs:
           test -e "$RUNNER_TEMP/agent-wrote-here" && bad "the agent could write \$RUNNER_TEMP"
           grep -rqF "$JOB_TOKEN" "$REPORT" && bad "the report holds the job token"
           exit $fail
+
+      # last, and skipped as soon as a step above failed
+      - name: Passed
+        id: passed
+        run: echo "passed=true" >> "$GITHUB_OUTPUT"

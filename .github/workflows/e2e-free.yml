@@ -59,11 +59,15 @@ jobs:
       model: ${{ needs.pick.outputs.model }}
       label: free
       extended: true
+      # GitHub fails a run that has a failed job, even when the retry passes: `free-e2e` decides
+      tolerate_failure: true
 
   # one retry on the next candidate, so a single rate-limited model does not fail the run
   live-fallback:
     needs: [pick, live]
-    if: always() && needs.live.result == 'failure' && needs.pick.outputs.fallback != ''
+    if: >-
+      !cancelled() && needs.pick.result == 'success' && needs.pick.outputs.fallback != '' &&
+      !(needs.live.outputs.core_passed == 'true' && needs.live.outputs.extended_passed == 'true')
     uses: ./.github/workflows/e2e-scenarios.yml
     with:
       harness: opencode
@@ -79,7 +83,8 @@ jobs:
       - name: Live or fallback passed
         env:
           PICK: ${{ needs.pick.result }}
-          LIVE: ${{ needs.live.result }}
+          # (not needs.live.result: tolerate_failure hides a failure from it)
+          LIVE: ${{ needs.live.outputs.core_passed == 'true' && needs.live.outputs.extended_passed == 'true' && 'success' || 'failure' }}
           FALLBACK: ${{ needs.live-fallback.result }}
           MODEL: ${{ needs.pick.outputs.model }}
           FALLBACK_MODEL: ${{ needs.pick.outputs.fallback }}
