@@ -6,7 +6,7 @@
     "": {
       "name": "harness-tools",
       "dependencies": {
-        "openclaw": "2026.12.21"
+        "openclaw": "2026.12.22"
       }
     },
     "node_modules/@agentclientprotocol/sdk": {
@@ -948,9 +948,9 @@
       }
     },
     "node_modules/@openclaw/ai": {
-      "version": "2026.12.21",
-      "resolved": "https://registry.npmjs.org/@openclaw/ai/-/ai-2026.12.21.tgz",
-      "integrity": "sha512-NDskeuwV2NEN7JUV7AAhrW7dGN4O5bRwZifHJ00JxjFwPrqFqmbZ3oAi6ZWwuLUKnQf5a8TMPn0yD6CndYthvA==",
+      "version": "2026.12.22",
+      "resolved": "https://registry.npmjs.org/@openclaw/ai/-/ai-2026.12.22.tgz",
+      "integrity": "sha512-8imKVkfzxhWaLqFW9PYE1YFlAXkA7WAx693DotxbXbtAcIUzJaJQ6R1dNWUesqwzV2rn3jtK3oI0xZ2TvYt1Ew==",
       "license": "MIT",
       "dependencies": {
         "@anthropic-ai/sdk": "0.137.0",
@@ -2253,6 +2253,24 @@
         "safer-buffer": "^2.1.0"
       }
     },
+    "node_modules/async-function": {
+      "version": "1.0.0",
+      "resolved": "https://registry.npmjs.org/async-function/-/async-function-1.0.0.tgz",
+      "integrity": "sha512-hsU18Ae8CDTR6Kgu9DYf0EbCr/a5iGL0rytQDobUcdpYOKokk8LEjVphnXkDkgpi0wYVsqrXuP0bZxJaTqdgoA==",
+      "license": "MIT",
+      "engines": {
+        "node": ">= 0.4"
+      }
+    },
+    "node_modules/async-generator-function": {
+      "version": "1.0.0",
+      "resolved": "https://registry.npmjs.org/async-generator-function/-/async-generator-function-1.0.0.tgz",
+      "integrity": "sha512-+NAXNqgCrB95ya4Sr66i1CL2hqLVckAk7xwRYWdcm39/ELQ6YNn1aw5r0bdQtqNZgQpEWzc5yc/igXc7aL5SLA==",
+      "license": "MIT",
+      "engines": {
+        "node": ">= 0.4"
+      }
+    },
     "node_modules/balanced-match": {
       "version": "4.0.4",
       "resolved": "https://registry.npmjs.org/balanced-match/-/balanced-match-4.0.4.tgz",
@@ -3232,6 +3250,15 @@
         "node": ">=18"
       }
     },
+    "node_modules/generator-function": {
+      "version": "2.0.1",
+      "resolved": "https://registry.npmjs.org/generator-function/-/generator-function-2.0.1.tgz",
+      "integrity": "sha512-SFdFmIJi+ybC0vjlHN0ZGVGHc3lgE0DxPAT0djjVg+kjOnSqclqmj0KQ7ykTOLP6YxoqOvuAODGdcHJn+43q3g==",
+      "license": "MIT",
+      "engines": {
+        "node": ">= 0.4"
+      }
+    },
     "node_modules/get-caller-file": {
       "version": "2.0.5",
       "resolved": "https://registry.npmjs.org/get-caller-file/-/get-caller-file-2.0.5.tgz",
@@ -3254,20 +3281,23 @@
       }
     },
     "node_modules/get-intrinsic": {
-      "version": "1.3.0",
-      "resolved": "https://registry.npmjs.org/get-intrinsic/-/get-intrinsic-1.3.0.tgz",
-      "integrity": "sha512-9fSjSaos/fRIVIp+xSJlE6lfwhES7LNtKaCBIamHsjr2na1BiABJPo0mOjjz8GJDURarmCPGqaiVg5mfjb98CQ==",
+      "version": "1.3.2",
+      "resolved": "https://registry.npmjs.org/get-intrinsic/-/get-intrinsic-1.3.2.tgz",
+      "integrity": "sha512-o5Gl5nl0wVPUgfrwuy7ALBD75jqN3BmAYUmd0+nn5OiRaJByHKuJJBh2VTqny43STuxj3UPsjXnXPzBklwpLYQ==",
       "license": "MIT",
       "dependencies": {
+        "async-function": "^1.0.0",
+        "async-generator-function": "^1.0.0",
         "call-bind-apply-helpers": "^1.0.2",
         "es-define-property": "^1.0.1",
         "es-errors": "^1.3.0",
-        "es-object-atoms": "^1.1.1",
+        "es-object-atoms": "^1.1.2",
         "function-bind": "^1.1.2",
+        "generator-function": "^2.0.1",
         "get-proto": "^1.0.1",
         "gopd": "^1.2.0",
         "has-symbols": "^1.1.0",
-        "hasown": "^2.0.2",
+        "hasown": "^2.0.4",
         "math-intrinsics": "^1.1.0"
       },
       "engines": {
@@ -3482,9 +3512,9 @@
       }
     },
     "node_modules/https-proxy-agent": {
-      "version": "7.0.6",
-      "resolved": "https://registry.npmjs.org/https-proxy-agent/-/https-proxy-agent-7.0.6.tgz",
-      "integrity": "sha512-vK9P5/iUfdl95AI+JVyUuIcVtd4ofvtrOr3HNtM2yxC9bnMbEdp3x01OhQNnjb8IJYi38VlTE3mBXwcfvywuSw==",
+      "version": "7.0.7",
+      "resolved": "https://registry.npmjs.org/https-proxy-agent/-/https-proxy-agent-7.0.7.tgz",
+      "integrity": "sha512-4dSsCwudKOIIbrSiIobseg/r+lweE7/fM6i7pfyi3XfWfESIDDy2J2hPD8WkrYpQdMSUVXoneLItp6yU0+9pLQ==",
       "license": "MIT",
       "dependencies": {
         "agent-base": "^7.1.2",
@@ -3710,9 +3740,9 @@
       }
     },
     "node_modules/json-schema-traverse": {
-      "version": "1.0.0",
-      "resolved": "https://registry.npmjs.org/json-schema-traverse/-/json-schema-traverse-1.0.0.tgz",
-      "integrity": "sha512-NM8/P9n3XjXhIZn1lLhkFaACTOURQXjWhV4BA/RnOv8xvgqtqpAX9IO4mRQxSx1Rlo4tqzeqb0sOlruaOy3dug==",
+      "version": "1.1.0",
+      "resolved": "https://registry.npmjs.org/json-schema-traverse/-/json-schema-traverse-1.1.0.tgz",
+      "integrity": "sha512-//F+WGC8uFp9ueYWUKQhHohF6O7Gud7No1BI/o8OsZ/i/m3AshiQbfgyz3tsTrdpATdM9o8/ngzoK2OmGRGeWw==",
       "license": "MIT"
     },
     "node_modules/json-schema-typed": {
@@ -6128,9 +6158,9 @@
       }
     },
     "node_modules/openclaw": {
-      "version": "2026.12.21",
-      "resolved": "https://registry.npmjs.org/openclaw/-/openclaw-2026.12.21.tgz",
-      "integrity": "sha512-+Yx0FFD8/CSCXBvWAU6N4GCFBD1w7L0tQYNkcWv0u7vsW2CzVFXrcsRVI7HdeLxSYA4rhm/M/apg41J0r+bCjQ==",
+      "version": "2026.12.22",
+      "resolved": "https://registry.npmjs.org/openclaw/-/openclaw-2026.12.22.tgz",
+      "integrity": "sha512-0+pVs8TrJSu71pg67jUviOOdWxeH0xTDGMsbyHKlQU0jDCX06H72HBbStnDwg3S32qEqd5UWjB/bbuHIV0oc1g==",
       "bundleDependencies": [
         "@homebridge/ciao",
         "acorn",
@@ -6158,7 +6188,7 @@
         "@modelcontextprotocol/sdk": "1.32.2",
         "@modelcontextprotocol/server": "2.4.0",
         "@mozilla/readability": "0.6.0",
-        "@openclaw/ai": "2026.12.21",
+        "@openclaw/ai": "2026.12.22",
         "@openclaw/fs-safe": "0.29.1",
         "@openclaw/proc-safe": "0.7.0",
         "@openclaw/proxyline": "0.4.3",
