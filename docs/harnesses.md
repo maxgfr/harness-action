@@ -10,7 +10,7 @@ Each adapter translates the same portable settings (`model`, `tools`, `allow_bas
 | `read-only` | `edit`/`shell`/`webfetch`/`websearch` denied | `sandbox_mode = read-only` | `--tools read,grep,find,ls,mcp__*` | `tools.deny`: write, edit, apply_patch, exec, process, web tools | `dontAsk` mode; Edit, Write, NotebookEdit, Bash, Monitor and web tools denied |
 | `edit` (`allow_bash` applies here only) | `edit` allowed, `shell` per `allow_bash` pattern | `workspace-write`, network off | `+ edit,write` (+ `bash` if `allow_bash`) | + write/edit tools (+ `exec` if `allow_bash`) | `acceptEdits` mode, `Bash(<pattern>)` per `allow_bash` pattern |
 | `full` | everything allowed (questions denied) | `danger-full-access` | `+ bash` | `tools.exec.mode: full` + web tools | `bypassPermissions` mode |
-| skills | `~/.agents/skills` + the repo's `.opencode`/`.claude`/`.agents` | `~/.agents/skills` + repo `.agents/skills` | `~/.agents/skills` + repo `.agents`/`.pi` | `skills.load.extraDirs: [~/.agents/skills]` | `~/.agents/skills` |
+| skills | `~/.agents/skills` (`full`: + the repo's `.opencode`/`.claude`/`.agents`) | `~/.agents/skills` + repo `.agents/skills` | `~/.agents/skills` + repo `.agents`/`.pi` | `skills.load.extraDirs: [~/.agents/skills]` | `~/.agents/skills` |
 | MCP tool names | `harness_<tool>` | `harness.<tool>` (namespace) | `mcp__harness__<tool>` | `harness__<tool>` | `mcp__harness__<tool>` |
 | resume (loop, conversation) | `-s <id>`; `session export` / `session import` | `exec resume <id>`; `CODEX_HOME/sessions` | `--session <id>`; the session dir | `--session-id <id>` (chosen by the action); `~/.openclaw/state` + `agents` | `--resume <id>`; `~/.openclaude/projects` |
 | cost | per step | not reported (`budget_usd` refused) | per message | per turn | at the end of each turn; `budget_usd` is also given to it (`--max-budget-usd`) and checked between model calls |
@@ -44,6 +44,20 @@ Skills committed to the repository in **any** of `.agents/`, `.claude/`, `.openc
   - the cost of a model it has no price for is an estimate, and `budget_usd` then stops on that estimate;
   - the tool calls of a sub-agent count towards `max_steps`; those of a sub-agent started by another sub-agent are not reported, so they do not;
   - it refuses to skip approvals as root: in a container job with `tools: full` the adapter sets `IS_SANDBOX=1`.
+
+## Configuration files of the repository
+
+A repository can carry configuration for the harness itself. Some of it widens what the agent may do (permissions, sandbox mode) or runs code at startup (plugins, hooks, MCP servers), so a pull request could use it to get what `tools` refuses:
+
+| | below `tools: full` | `tools: full` |
+|---|---|---|
+| OpenCode: `opencode.json`, `.opencode/` | ignored | read |
+| Codex: `.codex/config.toml`, hooks, rules | ignored | read |
+| Pi: `.pi/` settings and extensions | ignored (project not trusted) | ignored |
+| OpenClaw: `.openclaw/openclaw.json` | ignored | ignored |
+| OpenClaude: `.openclaude/settings.json`, `.mcp.json` | ignored | ignored |
+
+`AGENTS.md` and the repository's skills still count at every level. To use a file of the repository on purpose, name it: `harness_config: opencode.json` (or `.codex/config.toml`). It is merged on top of the generated configuration, permissions included, so only do that where you trust whoever can change the file.
 
 ## Providers
 

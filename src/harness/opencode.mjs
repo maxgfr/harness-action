@@ -13,6 +13,9 @@
 //   service started by another run, with another config, would be reused);
 // - the service binds a fixed port (49374) unless told otherwise, so the run gets its own port
 //   too (otherwise any other OpenCode service on the host makes `service start` fail);
+// - the project's opencode.json and .opencode/ override the generated config and can load plugins:
+//   below `tools: full` they are ignored, or a pull request could allow itself a shell. That also
+//   turns off the repository's AGENTS.md, which is copied to the global one instead;
 // - `codemode: false` puts the MCP tools in the model's tool list (`harness_<tool>`) instead
 //   of behind the Code Mode `execute` tool.
 import fs from 'node:fs';
@@ -21,6 +24,7 @@ import path from 'node:path';
 import { npmInstall } from './install.mjs';
 import { deepMerge, isPlainObject } from '../util.mjs';
 import { capture } from './exec.mjs';
+import { repositoryInstructions } from './instructions.mjs';
 
 const rule = (action, resource, effect) => ({ action, resource, effect });
 
@@ -97,7 +101,7 @@ export default {
   install: ({ version, toolsDir, log, meta }) => npmInstall({ id: 'opencode', pkg: meta.package, bin: meta.bin, version, toolsDir, log }),
 
   prepare(opts) {
-    const { model, endpoint, home } = opts;
+    const { model, endpoint, home, workDir, perms } = opts;
     this.validate({ model, endpoint });
     const config = buildConfig(opts);
     const dir = path.join(home, '.config', 'opencode'); // XDG_CONFIG_HOME of the run
@@ -105,8 +109,14 @@ export default {
     fs.writeFileSync(path.join(dir, 'opencode.json'), JSON.stringify(config, null, 2));
     const tmp = path.join(home, '.tmp');
     fs.mkdirSync(tmp, { recursive: true });
+    const env = { TMPDIR: tmp };
+    if (perms.level !== 'full') {
+      env.OPENCODE_CONFIG_PROJECT_DISABLE = '1';
+      const instructions = repositoryInstructions(workDir).map((f) => fs.readFileSync(f, 'utf8'));
+      if (instructions.length) fs.writeFileSync(path.join(dir, 'AGENTS.md'), instructions.join('\n\n'));
+    }
     return {
-      env: { TMPDIR: tmp },
+      env,
       modelArg: `${endpoint.custom ? endpoint.provider : model.provider}/${model.id}`,
       mcpNames: Object.keys(config.mcp.servers),
       files: { 'opencode.json': JSON.stringify(config, null, 2) },

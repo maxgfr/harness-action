@@ -39,7 +39,10 @@ export function buildConfig({ model, endpoint, perms, mcpServers, harnessConfig,
       ? { url: s.url, ...(s.headers ? { http_headers: s.headers } : {}), default_tools_approval_mode: 'approve' }
       : { command: s.command, args: s.args ?? [], env: s.env ?? {}, default_tools_approval_mode: 'approve' };
   }
-  cfg.projects = { [workDir]: { trust_level: 'trusted' } };
+  // A trusted project adds its own .codex/config.toml, which can turn the sandbox off and start MCP
+  // servers: a pull request could then give the agent what `tools` refuses. With `full` there is
+  // nothing left to refuse. (AGENTS.md is read without trust, as long as it is not `untrusted`.)
+  if (perms.level === 'full') cfg.projects = { [workDir]: { trust_level: 'trusted' } };
   return isPlainObject(harnessConfig) ? deepMerge(cfg, harnessConfig) : cfg;
 }
 
