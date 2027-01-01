@@ -6,7 +6,7 @@
     "": {
       "name": "harness-tools",
       "dependencies": {
-        "openclaw": "2026.12.22"
+        "openclaw": "2026.12.23"
       }
     },
     "node_modules/@agentclientprotocol/sdk": {
@@ -948,9 +948,9 @@
       }
     },
     "node_modules/@openclaw/ai": {
-      "version": "2026.12.22",
-      "resolved": "https://registry.npmjs.org/@openclaw/ai/-/ai-2026.12.22.tgz",
-      "integrity": "sha512-8imKVkfzxhWaLqFW9PYE1YFlAXkA7WAx693DotxbXbtAcIUzJaJQ6R1dNWUesqwzV2rn3jtK3oI0xZ2TvYt1Ew==",
+      "version": "2026.12.23",
+      "resolved": "https://registry.npmjs.org/@openclaw/ai/-/ai-2026.12.23.tgz",
+      "integrity": "sha512-faXHlQFyICl+4mls+b/XoQfWQzSFzh4zm2PgdZPlFhQKGO98wFHrQY+PzN9OGqCFN31XoeHwXjoQ6P5DPecLLA==",
       "license": "MIT",
       "dependencies": {
         "@anthropic-ai/sdk": "0.137.0",
@@ -3943,9 +3943,9 @@
       "license": "Apache-2.0"
     },
     "node_modules/lru-cache": {
-      "version": "11.6.8",
-      "resolved": "https://registry.npmjs.org/lru-cache/-/lru-cache-11.6.8.tgz",
-      "integrity": "sha512-i5hM0ZXY5JtjWdztpdosleuUR+K6aeGoSVFH/Z7lDjIqUnnBtE/2HtDUvlunLvWM1o/iGRUmjzV6mN1iDgtCyA==",
+      "version": "11.6.9",
+      "resolved": "https://registry.npmjs.org/lru-cache/-/lru-cache-11.6.9.tgz",
+      "integrity": "sha512-S9Si6keZAP3+JCmr+SK2GnQlSatozVlPCuiZfo5/afBiDKVBfn1f7m5W2VcAk5IgeztzvsfM7Qe8ndF4f5F+jQ==",
       "license": "BlueOak-1.0.0",
       "engines": {
         "node": "20 || >=22"
@@ -6158,9 +6158,9 @@
       }
     },
     "node_modules/openclaw": {
-      "version": "2026.12.22",
-      "resolved": "https://registry.npmjs.org/openclaw/-/openclaw-2026.12.22.tgz",
-      "integrity": "sha512-0+pVs8TrJSu71pg67jUviOOdWxeH0xTDGMsbyHKlQU0jDCX06H72HBbStnDwg3S32qEqd5UWjB/bbuHIV0oc1g==",
+      "version": "2026.12.23",
+      "resolved": "https://registry.npmjs.org/openclaw/-/openclaw-2026.12.23.tgz",
+      "integrity": "sha512-pe7nYzwt6gX6HQkdnpGkoNvZHdKCOkT8RFunWt+8f1MReLhNHRLS9pnDCDddYovMa8p2Hbl/WqSrpLoZb9uARA==",
       "bundleDependencies": [
         "@homebridge/ciao",
         "acorn",
@@ -6188,7 +6188,7 @@
         "@modelcontextprotocol/sdk": "1.32.2",
         "@modelcontextprotocol/server": "2.4.0",
         "@mozilla/readability": "0.6.0",
-        "@openclaw/ai": "2026.12.22",
+        "@openclaw/ai": "2026.12.23",
         "@openclaw/fs-safe": "0.29.1",
         "@openclaw/proc-safe": "0.7.0",
         "@openclaw/proxyline": "0.4.3",
