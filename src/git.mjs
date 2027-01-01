@@ -445,7 +445,8 @@ export async function commitViaApi({ github, owner, repo, branch, expectedHeadOi
 
 /** The commit this run was creating, if the branch already carries it: our headline, on top of the expected head. */
 async function landedCommit({ github, owner, repo, branch, expectedHeadOid, headline }) {
-  const head = (await github.get(`/repos/${owner}/${repo}/git/ref/heads/${branch}`))?.object?.sha;
+  const ref = branch.split('/').map(encodeURIComponent).join('/'); // (`#` is allowed in a branch name)
+  const head = (await github.get(`/repos/${owner}/${repo}/git/ref/heads/${ref}`))?.object?.sha;
   if (!head || head === expectedHeadOid) return null;
   const commit = await github.get(`/repos/${owner}/${repo}/git/commits/${head}`);
   const ours = commit?.parents?.[0]?.sha === expectedHeadOid && String(commit.message ?? '').split('\n')[0] === headline;

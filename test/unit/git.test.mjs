@@ -158,6 +158,10 @@ test('the commit is retried when GitHub does not answer, without creating it twi
   github = client({ failures: [new TypeError('fetch failed')], head: 'landed1' });
   assert.deepEqual(await commitViaApi({ github, ...args }), { oid: 'landed1', url: 'https://example/landed' });
   assert.equal(github.calls.graphql, 1);
+  // a branch name is a path in that request: `#` and `%` would cut or change it
+  github = client({ failures: [badGateway], head: 'landed1' });
+  assert.equal((await commitViaApi({ github, ...args, branch: 'fix/#42-50%25' })).oid, 'landed1');
+  assert.equal(new URL(github.calls.get[0], 'https://api.github.com').pathname, '/repos/acme/demo/git/ref/heads/fix/%2342-50%2525');
   // the branch moved, but to somebody else's commit: not ours, so the retry goes out (and GitHub will refuse it)
   github = client({ failures: [badGateway], head: 'other1', headline: 'unrelated push' });
   await commitViaApi({ github, ...args });
