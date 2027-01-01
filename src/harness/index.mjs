@@ -14,12 +14,13 @@ import opencode from './opencode.mjs';
 import codex from './codex.mjs';
 import pi from './pi.mjs';
 import openclaw from './openclaw.mjs';
+import openclaude from './openclaude.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 export const VERSIONS = JSON.parse(fs.readFileSync(path.join(HERE, 'versions.json'), 'utf8'));
 export const MCP_SERVER = path.resolve(HERE, '..', 'mcp', 'server.mjs');
 
-const ADAPTERS = { opencode, codex, pi, openclaw };
+const ADAPTERS = { opencode, codex, pi, openclaw, openclaude };
 /** The harnesses the `harness` input accepts. */
 export const HARNESS_IDS = Object.keys(ADAPTERS);
 

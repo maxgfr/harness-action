@@ -2,7 +2,7 @@
 
 **Run a real coding-agent harness in GitHub Actions — any model, any Agent Skill.**
 
-`harness-action` drives an open-source agent harness — **[OpenCode](https://opencode.ai)** (2.x), **[Codex](https://github.com/openai/codex)**, **[Pi](https://pi.dev)** or **[OpenClaw](https://openclaw.ai)** — inside your workflow, with the model and provider you choose, and the [Agent Skills](https://agentskills.io) (`SKILL.md`) you point it at. It does what you expect from an agent action — `@mention` it on an issue or a PR, it replies, tracks its progress, pushes **signed** commits, posts reviews, and reports results — without being tied to one vendor's model.
+`harness-action` drives an open-source agent harness — **[OpenCode](https://opencode.ai)** (2.x), **[Codex](https://github.com/openai/codex)**, **[Pi](https://pi.dev)**, **[OpenClaw](https://openclaw.ai)** or **[OpenClaude](https://github.com/Twigpine/openclaude)** — inside your workflow, with the model and provider you choose, and the [Agent Skills](https://agentskills.io) (`SKILL.md`) you point it at. It does what you expect from an agent action — `@mention` it on an issue or a PR, it replies, tracks its progress, pushes **signed** commits, posts reviews, and reports results — without being tied to one vendor's model.
 
 And you can **talk to it like you talk to your local coding agent**: ask it a question and it **answers with recommendations** without touching the code; ask it to do something and it does it; every mention in the same thread continues the **same session** (it remembers what it did, and keeps working on the same branch), it can **loop until your tests pass**, and a prompt typed in the Actions tab (or `gh workflow run`) comes back as a **pull request** you keep chatting with.
 
@@ -11,7 +11,7 @@ And you can **talk to it like you talk to your local coding agent**: ask it a qu
   env:
     OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
   with:
-    harness: opencode                     # opencode | codex | pi | openclaw
+    harness: opencode                     # opencode | codex | pi | openclaw | openclaude
     model: openrouter/qwen/qwen3-coder    # provider/model
     skills: your-org/your-skills          # any repo with SKILL.md files
 ```
@@ -19,8 +19,8 @@ And you can **talk to it like you talk to your local coding agent**: ask it a qu
 ## Why
 
 - **Any model.** Anthropic, OpenAI, OpenRouter, Groq, DeepSeek, Mistral, xAI, Gemini, Ollama, or any OpenAI-compatible endpoint (`base_url`).
-- **Any harness.** Pick the agent loop that suits the model: OpenCode (default), Codex, Pi or OpenClaw (Codex needs a provider serving the OpenAI Responses API).
-- **Any skill.** Install skills from any repository (`owner/repo@ref#skill`), or use the ones committed in yours (`.agents/`, `.claude/`, `.opencode/`, `.codex/`, `.pi/`, `.openclaw/skills`). Each harness gets them at its own discovery path.
+- **Any harness.** Pick the agent loop that suits the model: OpenCode (default), Codex, Pi, OpenClaw or OpenClaude (Codex needs a provider serving the OpenAI Responses API).
+- **Any skill.** Install skills from any repository (`owner/repo@ref#skill`), or use the ones committed in yours (`.agents/`, `.claude/`, `.opencode/`, `.codex/`, `.pi/`, `.openclaw/`, `.openclaude/skills`). Each harness gets them at its own discovery path.
 - **The token never reaches the agent.** The run happens in a step that has no GitHub token, as its own system user when the agent can run code, so that it cannot reach the steps that hold the token. Persisted checkout credentials are removed for that step. Comments, reviews and commits are replayed afterwards by deterministic code (see [Security](docs/security.md)).
 - **One output contract.** Every harness reports the same way: findings become annotations, SARIF and a gate (`fail_on`); `json_schema` gives a validated `structured_output`; plus a job summary, a sticky comment and a report artifact.
 
@@ -151,7 +151,7 @@ More in [docs/recipes.md](docs/recipes.md).
 @harness also document it in the README               → same session, same branch
 ```
 
-Every harness resumes natively: OpenCode (`session export` / `import`), Codex (`exec resume`), Pi (`--session`), OpenClaw (`agent --local --session-id`). Earlier replies are also part of the context. `session: off` starts fresh each time. `session_key` names a conversation explicitly.
+Every harness resumes natively: OpenCode (`session export` / `import`), Codex (`exec resume`), Pi (`--session`), OpenClaw (`agent --local --session-id`), OpenClaude (`--resume`). Earlier replies are also part of the context. `session: off` starts fresh each time. `session_key` names a conversation explicitly.
 
 ### Loop until it is done
 
@@ -196,15 +196,15 @@ The pull request carries the conversation: mention `@harness` on it (with the ta
 
 ## Harnesses
 
-| | OpenCode | Codex | Pi | OpenClaw |
-|---|---|---|---|---|
-| Status | **default** | stable | stable | stable |
-| Install | npm `@opencode/cli` (OpenCode 2) | npm `@openai/codex` | npm `@earendil-works/pi-coding-agent` | npm `openclaw` (Node ≥ 24.16) |
-| Providers | ~75 built in + any OpenAI/Anthropic-compatible | OpenAI + any OpenAI-compatible (Responses API) | ~15 built in + any compatible | built-in providers + any OpenAI/Anthropic-compatible |
-| `allow_bash` patterns | ✅ enforced per pattern | sandboxed shell instead | bash all-or-nothing | shell all-or-nothing |
-| Cost reported (`budget_usd`) | ✅ | ❌ (`budget_usd` refused: step / time limits only) | ✅ | ✅ (checked after each turn) |
-| Resumes a session (conversation, loop) | ✅ export / import | ✅ `exec resume` | ✅ `--session` | ✅ `--session-id` |
-| Live event stream | ✅ | ✅ | ✅ | one JSON per turn |
+| | OpenCode | Codex | Pi | OpenClaw | OpenClaude |
+|---|---|---|---|---|---|
+| Status | **default** | stable | stable | stable | new ([licence note](docs/harnesses.md#openclaude-licence)) |
+| Install | npm `@opencode/cli` (OpenCode 2) | npm `@openai/codex` | npm `@earendil-works/pi-coding-agent` | npm `openclaw` (Node ≥ 24.16) | npm `@twigpine/openclaude` (Node ≥ 24.22.1) |
+| Providers | ~75 built in + any OpenAI/Anthropic-compatible | OpenAI + any OpenAI-compatible (Responses API) | ~15 built in + any compatible | built-in providers + any OpenAI/Anthropic-compatible | Anthropic + any OpenAI/Anthropic-compatible |
+| `allow_bash` patterns | ✅ enforced per pattern | sandboxed shell instead | bash all-or-nothing | shell all-or-nothing | ✅ enforced per pattern |
+| Cost reported (`budget_usd`) | ✅ | ❌ (`budget_usd` refused: step / time limits only) | ✅ | ✅ (checked after each turn) | ✅ (an estimate for models it has no price for) |
+| Resumes a session (conversation, loop) | ✅ export / import | ✅ `exec resume` | ✅ `--session` | ✅ `--session-id` | ✅ `--resume` |
+| Live event stream | ✅ | ✅ | ✅ | one JSON per turn | ✅ |
 
 Every harness gets the same skills, the same `harness` MCP server and the same prompt contract. [docs/harnesses.md](docs/harnesses.md) lists the details and quirks of each one. Versions are pinned (`src/harness/versions.json`) and tested in CI; override them with `harness_version`.
 
@@ -243,7 +243,7 @@ All inputs and their defaults are in [`action.yml`](action.yml). The main ones:
 
 | input | default | |
 |---|---|---|
-| `harness` · `harness_version` | `opencode` · pinned | `opencode` (OpenCode 2), `codex`, `pi`, `openclaw` |
+| `harness` · `harness_version` | `opencode` · pinned | `opencode` (OpenCode 2), `codex`, `pi`, `openclaw`, `openclaude` |
 | `ask_mode` | `auto` | questions answered read-only with recommendations, action verbs change code (`always`, `off`) |
 | `model` | — (required) | `provider/model` |
 | `prompt` | — | set → automation mode; empty → tag mode (`@harness`, label, assignee) |
@@ -302,7 +302,7 @@ node test/e2e/run.mjs                      # real harnesses × scripted mock LLM
 node test/e2e/run.mjs --harness pi --scenario pr-automation
 ```
 
-The scenarios are `issue-tag`, `pr-automation` and `conversation-loop` (two runs: a loop that opens a PR, then a mention on it that must resume the session). Harnesses: `opencode`, `codex`, `pi`, `openclaw`. `e2e-live.yml` runs each harness on a **real model** (`ANTHROPIC_API_KEY`; Codex needs `OPENAI_API_KEY` or `OPENROUTER_API_KEY`): a skill run, a loop that must satisfy `loop_until`, and a second turn that must remember the first.
+The scenarios are `issue-tag`, `pr-automation` and `conversation-loop` (two runs: a loop that opens a PR, then a mention on it that must resume the session). Harnesses: `opencode`, `codex`, `pi`, `openclaw`, `openclaude`. `e2e-live.yml` runs each harness on a **real model** (`ANTHROPIC_API_KEY`; Codex needs `OPENAI_API_KEY` or `OPENROUTER_API_KEY`): a skill run, a loop that must satisfy `loop_until`, and a second turn that must remember the first.
 
 CI runs both on every push, plus `action.yml` itself (`uses: ./`): a smoke test, and a loop + conversation test that goes through the **real** session stores (artifact and cache). `.github/workflows/e2e-github.yml` checks the action against the **real** GitHub API (comments, reviews, branches, Verified commits, pull requests): comment `@harness-e2e harness=pi` on an issue or a PR of this repository (`expect=resumed` on a second comment), or run it from the Actions tab for the prompt → PR flow. `e2e-live.yml` runs real models (manual, needs provider secrets).
 

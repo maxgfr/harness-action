@@ -45,7 +45,7 @@ When the action is used from the workspace itself (`uses: ./`), its files are pa
 
 - **Your provider API key.** The harness needs it to call the model. With `tools: full` (shell and network), a steered agent could send it somewhere. Use a key with a spending limit, and prefer `read-only` / `edit` with an `allow_bash` list.
 - **The workspace and whatever else on the runner is world-readable.** Do not put secrets on disk before the action runs.
-- **Network access**, depending on the harness and the level: OpenCode `webfetch` and the Codex sandbox network are off below `full`. A shell command can still reach the network when bash is allowed.
+- **Network access**, depending on the harness and the level: the web tools of OpenCode, OpenClaw and OpenClaude and the Codex sandbox network are off below `full`. A shell command can still reach the network when bash is allowed.
 
 ## Conversations (the session cache)
 

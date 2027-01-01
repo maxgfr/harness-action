@@ -11,7 +11,7 @@ on:
   workflow_dispatch:
     inputs:
       harness:
-        description: 'opencode | codex | pi | openclaw'
+        description: 'opencode | codex | pi | openclaw | openclaude'
         required: false
         default: 'opencode'
       prompt:
@@ -40,7 +40,7 @@ jobs:
         env:
           BODY: ${{ github.event.comment.body || format('harness={0}', inputs.harness) }}
         run: |
-          h=$(printf '%s' "$BODY" | grep -oE 'harness=(opencode|codex|pi|openclaw)' | head -1 | cut -d= -f2)
+          h=$(printf '%s' "$BODY" | grep -oE 'harness=(opencode|codex|pi|openclaude|openclaw)' | head -1 | cut -d= -f2)
           echo "harness=${h:-opencode}" >> "$GITHUB_OUTPUT"
           if printf '%s' "$BODY" | grep -q 'expect=resumed'; then echo "expect=resumed" >> "$GITHUB_OUTPUT"; else echo "expect=new" >> "$GITHUB_OUTPUT"; fi
       - name: Start the mock LLM

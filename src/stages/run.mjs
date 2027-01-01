@@ -39,7 +39,7 @@ export function spentLimit(limits, { elapsedMin, tools, cost }) {
   return null;
 }
 
-/** A harness session / thread id as the four harnesses write them (`ses_…`, a UUID). */
+/** A harness session / thread id as the harnesses write them (`ses_…`, a UUID). */
 export const isSessionId = (id) => typeof id === 'string' && /^[A-Za-z0-9][\w.-]{0,127}$/.test(id);
 
 /** Runs the completion check. Never throws. */
@@ -159,7 +159,7 @@ export async function run({ stateDir, env = process.env }) {
         budgetUsd: plan.limits.budgetUsd ? Math.max(0.000001, plan.limits.budgetUsd - total.cost) : 0,
       };
       const completesBefore = readOutbox(stateDir).filter((e) => e.kind === 'complete').length;
-      const { args, stdin, sessionId: chosen } = adapter.command({ prepared: plan.prepared, prompt, extraArgs: plan.extraArgs, workDir: plan.workDir, sessionId, timeoutMinutes: limits.timeoutMinutes });
+      const { args, stdin, sessionId: chosen } = adapter.command({ prepared: plan.prepared, prompt, extraArgs: plan.extraArgs, workDir: plan.workDir, sessionId, timeoutMinutes: limits.timeoutMinutes, budgetUsd: limits.budgetUsd });
       if (chosen) sessionId = chosen; // harnesses where the action picks the session id (OpenClaw)
       if (loop.maxIterations > 1) core.info(`\n━━ iteration ${i}/${loop.maxIterations} ━━`);
       core.info(`▶ ${plan.harness} ${args.filter((a) => a !== prompt && a !== '-').join(' ').slice(0, 300)} …`);

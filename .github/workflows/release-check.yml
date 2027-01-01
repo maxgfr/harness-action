@@ -27,7 +27,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        harness: [opencode, codex, pi, openclaw]
+        harness: [opencode, codex, pi, openclaw, openclaude]
     steps:
       - uses: actions/checkout@v7
       - name: Start the mock LLM

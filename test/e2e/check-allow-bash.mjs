@@ -9,7 +9,7 @@ export function shellCalls(log) {
   const events = log.split('\n').filter(Boolean).map((line) => JSON.parse(line));
   return events.flatMap((e, i) => {
     const result = events[i + 1];
-    if (e.t !== 'tool' || !/^(bash|shell)$/.test(e.name) || result?.t !== 'tool_result') return [];
+    if (e.t !== 'tool' || !/^(bash|shell)$/i.test(e.name) || result?.t !== 'tool_result') return [];
     return [{ command: String(e.input?.command ?? ''), error: result.error || null, output: String(result.output ?? '') }];
   });
 }

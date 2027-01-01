@@ -1,5 +1,5 @@
 name: harness-action
-description: 'Run a coding-agent harness (OpenCode, Codex, Pi, OpenClaw) in GitHub Actions: any model, any skill, chat, loops.'
+description: 'Run a coding-agent harness (OpenCode, Codex, Pi, OpenClaw, OpenClaude) in GitHub Actions: any model, any skill, chat, loops.'
 author: maxgfr
 
 branding:
@@ -13,7 +13,7 @@ inputs:
     required: false
     default: ''
   harness:
-    description: 'Which harness drives the run: `opencode` (default, OpenCode 2), `codex`, `pi` or `openclaw`.'
+    description: 'Which harness drives the run: `opencode` (default, OpenCode 2), `codex`, `pi`, `openclaw` or `openclaude`.'
     required: false
     default: 'opencode'
   harness_version:
@@ -67,7 +67,7 @@ inputs:
     required: false
     default: ''
   skills:
-    description: 'Agent Skills to install, one per line: `owner/repo`, `owner/repo@ref`, `owner/repo#skill-name`, a git URL or a local path. Skills committed in the repository (.agents/.claude/.opencode/.codex/.pi/.openclaw skills) are always available.'
+    description: 'Agent Skills to install, one per line: `owner/repo`, `owner/repo@ref`, `owner/repo#skill-name`, a git URL or a local path. Skills committed in the repository (.agents/.claude/.opencode/.codex/.pi/.openclaw/.openclaude skills) are always available.'
     required: false
     default: ''
   skill:
@@ -83,7 +83,7 @@ inputs:
     required: false
     default: 'auto'
   allow_bash:
-    description: 'Shell commands allowed at the `edit` level (glob patterns, one per line, e.g. `npm test*`). Enforced per pattern by OpenCode; Pi and OpenClaw can only enable the shell as a whole; Codex runs commands inside its sandbox.'
+    description: 'Shell commands allowed at the `edit` level (glob patterns, one per line, e.g. `npm test*`). Enforced per pattern by OpenCode and OpenClaude; Pi and OpenClaw can only enable the shell as a whole; Codex runs commands inside its sandbox.'
     required: false
     default: ''
   harness_args:
@@ -91,7 +91,7 @@ inputs:
     required: false
     default: ''
   harness_config:
-    description: 'Harness-native configuration merged on top of the generated one: JSON (inline or path) for OpenCode, OpenClaw (`openclaw.json`) and Pi (`{"settings.json": {…}}`), JSON or TOML for Codex.'
+    description: 'Harness-native configuration merged on top of the generated one: JSON (inline or path) for OpenCode, OpenClaw (`openclaw.json`), OpenClaude (its `settings.json`) and Pi (`{"settings.json": {…}}`), JSON or TOML for Codex.'
     required: false
     default: ''
   mcp_config:
@@ -111,7 +111,7 @@ inputs:
     required: false
     default: '30'
   budget_usd:
-    description: 'Stop the agent when its reported cost exceeds this many USD (OpenCode, Pi and OpenClaw report cost; Codex does not, so it refuses a budget; OpenClaw is checked after each turn). Empty = no budget.'
+    description: 'Stop the agent when its reported cost exceeds this many USD (OpenCode, Pi, OpenClaw and OpenClaude report cost; Codex does not, so it refuses a budget; OpenClaw is checked after each turn). Empty = no budget.'
     required: false
     default: ''
 
@@ -231,7 +231,7 @@ inputs:
     required: false
     default: 'auto'
   setup_node:
-    description: 'Install Node.js 24 with actions/setup-node (set false when your job already provides Node ≥ 22.19).'
+    description: 'Install Node.js 24 with actions/setup-node (set false when your job already provides Node ≥ 22.19; OpenClaude needs ≥ 24.22.1).'
     required: false
     default: 'true'
 

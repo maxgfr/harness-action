@@ -121,7 +121,7 @@ jobs:
             ${{ needs.bump.outputs.changes }}
 
             ${{ needs.verify.result == 'failure' && 'The CI suite fails with them.' || 'The CI suite passed with them: check it, and change nothing if nothing is broken.' }} Make the action work with these new versions.
-            - Reproduce first: `npm run check`, `npm test`, then the keyless e2e against the real binaries and a mock LLM, `node test/e2e/run.mjs --harness <harness>` (all four without the flag).
+            - Reproduce first: `npm run check`, `npm test`, then the keyless e2e against the real binaries and a mock LLM, `node test/e2e/run.mjs --harness <harness>` (all of them without the flag).
             - Read the harness's changelog or its installed package (`.harness/tools`) to see what changed: CLI flags, config format, output events, environment variables.
             - Fix the adapter code in src/ (and the tests' fixtures or expectations only where the harness's real behaviour changed).
             - Do not move a version back, do not edit src/harness/versions.json, src/harness/locks/ or .github/, and do not skip, delete or weaken a test to make it pass.

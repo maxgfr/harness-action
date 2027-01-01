@@ -21,6 +21,7 @@ export function skillInvocation(harness, skill) {
     codex: `invoke it as \`$${skill.name}\``,
     pi: `read its SKILL.md`,
     openclaw: `read its SKILL.md`,
+    openclaude: `load it with the \`Skill\` tool (skill \`${skill.name}\`)`,
   }[harness] ?? 'read its SKILL.md';
   return `Use the **${skill.name}** skill for this task${where}: ${how}, then follow it step by step.`;
 }

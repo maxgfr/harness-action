@@ -27,7 +27,7 @@ on:
   workflow_call:
     inputs:
       harness:
-        description: '`opencode`, `codex`, `pi` or `openclaw`.'
+        description: '`opencode`, `codex`, `pi`, `openclaw` or `openclaude`.'
         type: string
         default: 'opencode'
       harness_version:

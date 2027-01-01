@@ -2,7 +2,7 @@
 // Keyless end-to-end test: the real harness binaries, a scripted mock LLM and a mock GitHub API,
 // driven through the exact steps of action.yml (resolve → prepare → run → publish).
 //
-//   node test/e2e/run.mjs [--harness opencode,codex,pi,openclaw] [--scenario issue-tag,pr-automation,conversation-loop,sandbox]
+//   node test/e2e/run.mjs [--harness opencode,codex,pi,openclaw,openclaude] [--scenario issue-tag,pr-automation,conversation-loop,sandbox]
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -14,7 +14,7 @@ import { createGitHubMock } from '../mock-github/server.mjs';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const CLI = path.join(ROOT, 'src', 'cli.mjs');
 const arg = (n, d) => { const i = process.argv.indexOf(`--${n}`); return i > 0 ? process.argv[i + 1] : d; };
-const HARNESSES = arg('harness', 'opencode,codex,pi,openclaw').split(',');
+const HARNESSES = arg('harness', 'opencode,codex,pi,openclaw,openclaude').split(',');
 const SCENARIOS = arg('scenario', 'issue-tag,pr-automation,conversation-loop,sandbox').split(',');
 const TOOLS_DIR = process.env.HARNESS_TOOLS_DIR || path.join(ROOT, '.harness', 'tools');
 

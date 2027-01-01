@@ -14,7 +14,7 @@ export function validateEndpoint({ endpoint }) {
   }
   // (`wire_api = "chat"` is gone upstream: a provider without /responses fails only mid-run)
   if (endpoint.responses === false && !endpoint.custom) {
-    throw new Error(`codex needs the OpenAI Responses API, which ${endpoint.provider} does not serve. Use openrouter/<vendor>/<model>, a base_url that serves /responses, or another harness (opencode, pi, openclaw).`);
+    throw new Error(`codex needs the OpenAI Responses API, which ${endpoint.provider} does not serve. Use openrouter/<vendor>/<model>, a base_url that serves /responses, or another harness (opencode, pi, openclaw, openclaude).`);
   }
   if (!endpoint.baseUrl) throw new Error(`codex does not know provider "${endpoint.provider}". Set base_url (and api_key_env) for it.`);
 }

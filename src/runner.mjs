@@ -53,6 +53,7 @@ export function runHarness({ adapter, bin, args, stdin, cwd, env, executionFile,
     let eventIndex = 0;
     let lastTextIndex = -1;
     let lastToolIndex = -1;
+    const parserState = {}; // what an adapter remembers from one line to the next
 
     // show_full_output prints what the harness prints, and the agent decides part of that. A
     // line starting with `::` would be read by the runner as a workflow command: command
@@ -94,7 +95,7 @@ export function runHarness({ adapter, bin, args, stdin, cwd, env, executionFile,
       let obj;
       try { obj = JSON.parse(line); } catch { return; }
       let events;
-      try { events = adapter.parse(obj); } catch { return; } // an event of a shape the adapter does not know
+      try { events = adapter.parse(obj, parserState); } catch { return; } // an event of a shape the adapter does not know
       for (const ev of events) emit(ev);
     });
 

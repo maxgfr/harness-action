@@ -19,6 +19,7 @@ import { buildConfig as codexConfig, withUserToml } from '../../src/harness/code
 import { readInputs } from '../../src/inputs.mjs';
 import { toolList } from '../../src/harness/pi.mjs';
 import { buildConfig as openclawConfig } from '../../src/harness/openclaw.mjs';
+import { mcpConfig as openclaudeMcp } from '../../src/harness/openclaude.mjs';
 import { resolveEndpoint } from '../../src/harness/providers.mjs';
 import { redactMcpSecrets, validateRun, checkSkillAvailable } from '../../src/stages/prepare.mjs';
 import { toToml } from '../../src/util.mjs';
@@ -29,8 +30,9 @@ function replay(id, file) {
   const adapter = getAdapter(id);
   const acc = createAccumulator();
   const text = fs.readFileSync(path.join(FIX, file), 'utf8');
+  const state = {};
   const events = adapter.streaming
-    ? text.split('\n').filter(Boolean).flatMap((l) => adapter.parse(JSON.parse(l)))
+    ? text.split('\n').filter(Boolean).flatMap((l) => adapter.parse(JSON.parse(l), state))
     : adapter.parseAll(text);
   for (const ev of events) acc.push(ev);
   return { acc, events };
@@ -38,7 +40,7 @@ function replay(id, file) {
 
 const ext = (id) => (id === 'openclaw' ? 'json' : 'jsonl'); // OpenClaw prints one JSON document
 
-for (const id of ['opencode', 'codex', 'pi', 'openclaw']) {
+for (const id of HARNESS_IDS) {
   test(`${id}: tool run is parsed into the normalised model`, () => {
     const { acc, events } = replay(id, `${id}-tools.${ext(id)}`);
     assert.match(acc.finalText, /ECHO_DONE/);
@@ -147,6 +149,9 @@ test('mistakes the inputs alone show are reported before anything is posted or i
   v('opencode', { model: 'openai/gpt-5.1', budget_usd: '1' })();
   assert.throws(v('opencode', { model: 'bare-model' }), /needs `model` as provider\/model/);
   assert.throws(v('openclaw', { model: 'bare-model' }), /needs `model` as provider\/model/);
+  assert.throws(v('openclaude', { model: 'bare-model' }), /needs `model` as provider\/model/);
+  assert.throws(v('openclaude', { model: 'acme/m' }), /unknown provider "acme"/);
+  v('openclaude', { model: 'acme/m', base_url: 'https://llm.acme.dev/v1', budget_usd: '1' })();
   v('pi', { model: 'bare-model' })(); // pi has a default provider
   // a skill to use that nothing provides
   assert.throws(v('pi', { skill: 'lint' }), /skill "lint" is not installed/);
@@ -404,6 +409,7 @@ test('MCP header and env values are redacted from the configs kept in the report
     JSON.stringify(opencodeConfig(base), null, 2),
     toToml(codexConfig(base), { inline: [/^mcp_servers\.[^.]+\.(env|http_headers)$/] }),
     JSON.stringify(openclawConfig(base), null, 2),
+    JSON.stringify(openclaudeMcp(mcpServers), null, 2),
   ];
   for (const text of configs) {
     assert.match(text, /docs-token-123/); // the live config needs them

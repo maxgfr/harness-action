@@ -161,7 +161,7 @@ async function ciStatus(github, ctx, sha) {
 export function validateRun({ adapter, model, endpoint, budgetUsd }) {
   adapter.validate?.({ model, endpoint });
   if (adapter.reportsCost === false && budgetUsd > 0) {
-    throw new Error(`${adapter.id} does not report cost, so budget_usd cannot be enforced: use max_steps / timeout_minutes, or a harness that reports cost (opencode, pi, openclaw).`);
+    throw new Error(`${adapter.id} does not report cost, so budget_usd cannot be enforced: use max_steps / timeout_minutes, or a harness that reports cost (opencode, pi, openclaw, openclaude).`);
   }
 }
 
@@ -171,7 +171,7 @@ export function validateRun({ adapter, model, endpoint, budgetUsd }) {
  */
 export function checkSkillAvailable({ inputs, workDir }) {
   if (inputs.skill && !inputs.skills.length && !repositorySkillNames(workDir).includes(inputs.skill)) {
-    throw new Error(`Input skill "${inputs.skill}" is not installed: no \`skills\` source is given and the repository has no skill of that name (in ${['.agents', '.claude', '.opencode', '.codex', '.pi', '.openclaw'].map((d) => `${d}/skills`).join(', ')})`);
+    throw new Error(`Input skill "${inputs.skill}" is not installed: no \`skills\` source is given and the repository has no skill of that name (in ${['.agents', '.claude', '.opencode', '.codex', '.pi', '.openclaw', '.openclaude'].map((d) => `${d}/skills`).join(', ')})`);
   }
 }
 

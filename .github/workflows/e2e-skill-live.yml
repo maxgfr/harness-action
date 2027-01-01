@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
     inputs:
       harness:
-        description: 'opencode | pi | openclaw | codex (codex needs OPENAI_API_KEY)'
+        description: 'opencode | pi | openclaw | openclaude | codex (codex needs OPENAI_API_KEY)'
         required: false
         default: 'opencode'
       model:
