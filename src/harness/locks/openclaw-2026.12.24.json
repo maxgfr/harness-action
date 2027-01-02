@@ -6,7 +6,7 @@
     "": {
       "name": "harness-tools",
       "dependencies": {
-        "openclaw": "2026.12.23"
+        "openclaw": "2026.12.24"
       }
     },
     "node_modules/@agentclientprotocol/sdk": {
@@ -948,9 +948,9 @@
       }
     },
     "node_modules/@openclaw/ai": {
-      "version": "2026.12.23",
-      "resolved": "https://registry.npmjs.org/@openclaw/ai/-/ai-2026.12.23.tgz",
-      "integrity": "sha512-faXHlQFyICl+4mls+b/XoQfWQzSFzh4zm2PgdZPlFhQKGO98wFHrQY+PzN9OGqCFN31XoeHwXjoQ6P5DPecLLA==",
+      "version": "2026.12.24",
+      "resolved": "https://registry.npmjs.org/@openclaw/ai/-/ai-2026.12.24.tgz",
+      "integrity": "sha512-tSyp0YTx7AkOGt81s7SUOzaPRJid8yvnIrelkqxNwTrSkpaDW5BufmvJJCt1DXTQPRwNGEjqFQV9G8F91M6naA==",
       "license": "MIT",
       "dependencies": {
         "@anthropic-ai/sdk": "0.137.0",
@@ -2693,9 +2693,9 @@
       }
     },
     "node_modules/dom-serializer/node_modules/entities": {
-      "version": "9.0.0",
-      "resolved": "https://registry.npmjs.org/entities/-/entities-9.0.0.tgz",
-      "integrity": "sha512-oJFNDJg3kTPwAD1cNn2+WmUq4wFoo09npc3Ydf1D7ED4smRiWrsKnaLxykrTWgyGEcusc87P5dxlAleol9kpkg==",
+      "version": "9.0.1",
+      "resolved": "https://registry.npmjs.org/entities/-/entities-9.0.1.tgz",
+      "integrity": "sha512-YJs5PJ5WPR5MgMFhLzlhcNsLsL/x9jb3XX57cT6K8CrqsONOJO5kRF54EFpTf8lyPu4xco6xXstrxJscfMa+Ew==",
       "license": "BSD-2-Clause",
       "engines": {
         "node": ">=20.19.0"
@@ -2720,9 +2720,9 @@
       }
     },
     "node_modules/domhandler": {
-      "version": "6.0.1",
-      "resolved": "https://registry.npmjs.org/domhandler/-/domhandler-6.0.1.tgz",
-      "integrity": "sha512-gYzvtM72ZtxQO0T048kd6HWSbbGCNOUwcnfQ01cqIJ4X2IYKFFHZ5mKvrQETcFXxsRObZulDaKmy//R7TPtsBg==",
+      "version": "6.0.2",
+      "resolved": "https://registry.npmjs.org/domhandler/-/domhandler-6.0.2.tgz",
+      "integrity": "sha512-eLQaAZDHls4c867VNc6AVLVJA7gHrfPZ3luDgMcAMTcvIMKgurOc3C9RXK9iSIbpx++4S935zfbKklHRxu2YFQ==",
       "license": "BSD-2-Clause",
       "dependencies": {
         "domelementtype": "^3.0.0"
@@ -2736,9 +2736,9 @@
       }
     },
     "node_modules/domutils": {
-      "version": "4.1.2",
-      "resolved": "https://registry.npmjs.org/domutils/-/domutils-4.1.2.tgz",
-      "integrity": "sha512-oSgrKh9KaGyxAsJSThQksmgAExC1H+pns6jiR63KYshmOIO96L5mt77RwcjsVT9SyRH/AyjLOVqORK49HQ+XAg==",
+      "version": "4.2.0",
+      "resolved": "https://registry.npmjs.org/domutils/-/domutils-4.2.0.tgz",
+      "integrity": "sha512-Qn7nF7AvLmxdpows1a5QaFqXUxmOBalMx6zi/ieaDaef+ogJ/TCFxudPAdZSZEOVtGB19uDzwGqjNXfL9QObWg==",
       "license": "BSD-2-Clause",
       "dependencies": {
         "dom-serializer": "^3.2.0",
@@ -3691,9 +3691,9 @@
       }
     },
     "node_modules/jose": {
-      "version": "6.3.1",
-      "resolved": "https://registry.npmjs.org/jose/-/jose-6.3.1.tgz",
-      "integrity": "sha512-mk93iX+xGxYGLrE4ClUZQ7ejfBIr6BO8ZZJ0/sFHlMAA1lJJRkVTN1eOOf+OWHvX6d0yEAixxyPOE7P6oZhOEg==",
+      "version": "6.3.2",
+      "resolved": "https://registry.npmjs.org/jose/-/jose-6.3.2.tgz",
+      "integrity": "sha512-UvVSGOCrmuoy7cJSOD4tct89DSWIWemLHtw0A0JvnintS4Kt8WFfefj6zi6LAOMFZiavWQBrPhQRRMCqLIqzTQ==",
       "license": "MIT",
       "funding": {
         "url": "https://github.com/sponsors/panva"
@@ -6042,9 +6042,9 @@
       }
     },
     "node_modules/nth-check": {
-      "version": "3.0.1",
-      "resolved": "https://registry.npmjs.org/nth-check/-/nth-check-3.0.1.tgz",
-      "integrity": "sha512-GX0gsdbGVCgnRgbeGaubfjpBXyYRWOOCVeYh08bSQvDZqxz5ndXs1OTfAt/h36G1xvI94YIspsI0sVFqAV9+RQ==",
+      "version": "3.0.2",
+      "resolved": "https://registry.npmjs.org/nth-check/-/nth-check-3.0.2.tgz",
+      "integrity": "sha512-4yDKsYI+sZ0uXbE5765nU9HuN5sP88dPndu1xi/FthadrbQilbrnX9lnn92Cb1UpOoaEfoJ17Z1S/8zYL6b+4A==",
       "license": "BSD-2-Clause",
       "dependencies": {
         "boolbase": "^2.0.0"
@@ -6158,9 +6158,9 @@
       }
     },
     "node_modules/openclaw": {
-      "version": "2026.12.23",
-      "resolved": "https://registry.npmjs.org/openclaw/-/openclaw-2026.12.23.tgz",
-      "integrity": "sha512-pe7nYzwt6gX6HQkdnpGkoNvZHdKCOkT8RFunWt+8f1MReLhNHRLS9pnDCDddYovMa8p2Hbl/WqSrpLoZb9uARA==",
+      "version": "2026.12.24",
+      "resolved": "https://registry.npmjs.org/openclaw/-/openclaw-2026.12.24.tgz",
+      "integrity": "sha512-r62l9CjyWD5FtWPjf3F7dEggcnikQ+4PAXYrzLgRmR3w6OGNOgQmvofEKKjjTojtfeMtv6Md8iJosWuMQ5A3Bg==",
       "bundleDependencies": [
         "@homebridge/ciao",
         "acorn",
@@ -6188,7 +6188,7 @@
         "@modelcontextprotocol/sdk": "1.32.2",
         "@modelcontextprotocol/server": "2.4.0",
         "@mozilla/readability": "0.6.0",
-        "@openclaw/ai": "2026.12.23",
+        "@openclaw/ai": "2026.12.24",
         "@openclaw/fs-safe": "0.29.1",
         "@openclaw/proc-safe": "0.7.0",
         "@openclaw/proxyline": "0.4.3",
